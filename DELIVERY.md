@@ -2,6 +2,8 @@
 
 **nick land, mark fisher e a máquina que comeu o amanhã**
 
+▶ **Assista ao filme:** https://youtu.be/xMPJAIbs68Q
+
 ---
 
 ## Ficha técnica

@@ -2,6 +2,8 @@
 
 **nick land, mark fisher e a máquina que comeu o amanhã**
 
+▶ **Assista ao filme:** https://youtu.be/xMPJAIbs68Q
+
 Ensaio audiovisual em ASCII art sobre o futuro que parou de acontecer.
 15 minutos · 9 capítulos · narração em português (pt-BR) · trilha original sintetizada do zero.
 
