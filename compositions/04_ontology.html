@@ -1,0 +1,443 @@
+<template>
+<!-- rev v3 -->
+  <style>
+    #root {
+      position: absolute; inset: 0; background: #000; overflow: hidden;
+      font-family: "IBM Plex Mono", monospace;
+      --ink: #e8f5dd; --dim: #7f9a6f;
+    }
+    canvas { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+    .fx { position: absolute; inset: 0; pointer-events: none; }
+    #scan { background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 2px, rgba(0,0,0,.33) 2px 3px); mix-blend-mode: multiply; z-index: 5; }
+    #vig { background: radial-gradient(128% 96% at 50% 48%, rgba(0,0,0,0) 36%, rgba(0,0,0,.80) 100%); z-index: 6; }
+    #scrim { background: linear-gradient(to top, rgba(0,0,0,.88) 0, rgba(0,0,0,.45) 135px, rgba(0,0,0,0) 300px); z-index: 7; }
+    .narr {
+      position: absolute; left: 122px; bottom: 116px; width: 1330px;
+      color: var(--ink); font-size: 31px; line-height: 1.52; letter-spacing: .005em;
+      text-shadow: 0 2px 10px rgba(0,0,0,.95), 0 0 30px rgba(200,255,180,.16);
+      z-index: 10;
+    }
+    .narr .t { display: block; min-height: 1.15em; }
+    .narr .t::before { content: "> "; color: var(--dim); }
+    .stamp {
+      position: absolute; right: 92px; top: 70px; color: #75906a; font-size: 16px;
+      letter-spacing: .26em; text-align: right; line-height: 1.9; z-index: 10;
+    }
+    .kpi {
+      position: absolute; left: 96px; top: 70px; color: #b9d3a8; font-size: 15px;
+      letter-spacing: .18em; z-index: 10; opacity: .75;
+    }
+    .ticker {
+      position: absolute; left: 0; bottom: 66px; width: 100%; height: 34px; overflow: hidden;
+      border-top: 1px solid rgba(180,210,160,.22); border-bottom: 1px solid rgba(180,210,160,.22);
+      color: #8fa97f; font-size: 17px; line-height: 34px; letter-spacing: .18em;
+      z-index: 9; background: rgba(0,0,0,.4);
+    }
+    .ticker .inner { white-space: nowrap; }
+  </style>
+
+  <div id="root" data-composition-id="ontology" data-width="1920" data-height="1080">
+    <canvas id="c" width="1920" height="1080" class="clip" data-start="0" data-duration="110" data-track-index="0"></canvas>
+    <div id="scan" class="fx"></div>
+    <div id="vig" class="fx"></div>
+    <div id="scrim" class="fx"></div>
+
+    <div id="o-kpi" class="kpi clip" data-start="1" data-duration="108">PRODUTIVIDADE: <span id="kpi">+0,4%</span> · HEADCOUNT: 1</div>
+    <div id="o-stamp" class="stamp clip" data-start="1" data-duration="108">ARQUIVO 04<br />ONTOLOGIA EMPRESARIAL</div>
+    <div id="o-ticker" class="ticker clip" data-start="70" data-duration="38">
+      <div class="inner" id="tick"><span>SINERGIA · MINDSET · RESILIÊNCIA · DISRUPÇÃO · PERFORMANCE · ENGAJAMENTO · SINERGIA · MINDSET · RESILIÊNCIA · DISRUPÇÃO · PERFORMANCE · ENGAJAMENTO ·&nbsp;</span><span>SINERGIA · MINDSET · RESILIÊNCIA · DISRUPÇÃO · PERFORMANCE · ENGAJAMENTO · SINERGIA · MINDSET · RESILIÊNCIA · DISRUPÇÃO · PERFORMANCE · ENGAJAMENTO ·&nbsp;</span></div>
+    </div>
+
+    <div class="narr clip" id="o-n1" data-start="8" data-duration="10">
+      <span class="t">O realismo capitalista tem uma ontologia: tudo é negócio.</span>
+    </div>
+    <div class="narr clip" id="o-n2" data-start="21" data-duration="11">
+      <span class="t">A escola é uma empresa. O hospital é uma empresa. Você é uma marca.</span>
+    </div>
+    <div class="narr clip" id="o-n3" data-start="36" data-duration="10">
+      <span class="t">Fisher chamou de privatização do estresse.</span>
+    </div>
+    <div class="narr clip" id="o-n4" data-start="49" data-duration="10">
+      <span class="t">A ansiedade deixa de ser sintoma e vira competência.</span>
+    </div>
+    <div class="narr clip" id="o-n5" data-start="62" data-duration="10">
+      <span class="t">A depressão, nesse vocabulário, é falha de performance.</span>
+    </div>
+    <div class="narr clip" id="o-n6" data-start="76" data-duration="11">
+      <span class="t">Mas talvez seja o contrário: o som de um sistema funcionando exatamente como projetado.</span>
+    </div>
+    <div class="narr clip" id="o-n7" data-start="90" data-duration="12">
+      <span class="t">Nos fóruns, nas madrugadas: uma geração inteira escrevendo sozinha.</span>
+      <span class="t">Conectada a tudo. Sem lugar nenhum.</span>
+    </div>
+  </div>
+
+  <script src="assets/ascii.js"></script>
+  <script src="assets/kit.js"></script>
+  <script src="assets/scene.js"></script>
+  <script>
+    const W = 320, H = 90;
+    const S = (a, b, x) => Ascii.clamp((x - a) / (b - a), 0, 1);
+
+    const ROWS = 11;
+    const rowY = (r) => 30 + 56 * Math.pow(1 - r / ROWS, 1.7);
+    const rowS = (r) => 0.22 + 1.15 * Math.pow(1 - r / ROWS, 2.1);
+
+    function deskRow(c, r, t) {
+      const y = rowY(r), s = rowS(r);
+      const num = Math.ceil(7 / s);
+      for (let i = -num; i <= num; i++) {
+        const x = W / 2 + i * 30 * s;
+        if (x < -30 || x > W + 30) continue;
+        const w = 24 * s, h = 2.2 * s;
+        // desk slab
+        c.fillStyle = "rgba(8,16,11,1)";
+        c.fillRect(x - w / 2, y, w, h);
+        // front edge
+        c.fillStyle = `rgba(190,230,205,${0.24 + 0.18 * s})`;
+        c.fillRect(x - w / 2, y, w, 0.35 + 0.3 * s);
+        // legs
+        c.fillStyle = `rgba(140,180,150,${0.10 + 0.10 * s})`;
+        c.fillRect(x - w / 2 + 1.2 * s, y + h, 0.45 * s, 6 * s);
+        c.fillRect(x + w / 2 - 1.7 * s, y + h, 0.45 * s, 6 * s);
+        // monitor
+        const mw = 7.4 * s, mh = 6.2 * s;
+        c.fillStyle = "rgba(3,8,5,1)";
+        c.fillRect(x - mw / 2, y - mh - 1.2 * s, mw, mh);
+        c.strokeStyle = `rgba(190,235,210,${0.16 + 0.16 * s})`;
+        c.lineWidth = 0.08 + 0.1 * s;
+        c.strokeRect(x - mw / 2, y - mh - 1.2 * s, mw, mh);
+        const on = Ascii.hash2(i + 7, r, 41) > 0.72;
+        if (on) {
+          const b = 0.35 + 0.3 * Ascii.hash2(i, r, 43);
+          c.fillStyle = `rgba(200,255,222,${b})`;
+          c.fillRect(x - mw / 2 + 0.35, y - mh - 1.2 * s + 0.35, mw - 0.7, mh - 0.7);
+          c.fillStyle = "rgba(0,20,8,0.5)";
+          for (let l = 0; l < 4; l++) {
+            c.fillRect(x - mw / 2 + 0.9, y - mh - 1.0 * s + (l + 0.7) * (mh / 5), (mw - 1.8) * (0.5 + 0.5 * Ascii.hash2(i, l, 47)), 0.22);
+          }
+        }
+        // chair silhouette
+        c.fillStyle = "#020504";
+        c.beginPath();
+        c.ellipse(x + 1.2 * s, y + 7.4 * s, 2.5 * s, 3.4 * s, 0, 0, 6.3);
+        c.fill();
+        c.strokeStyle = `rgba(140,200,165,${0.08 + 0.12 * s})`;
+        c.lineWidth = 0.07;
+        c.stroke();
+      }
+    }
+
+    /* The hero shot: one worker, one screen, seen from behind. */
+    function station(c, t) {
+      const X = 160;
+
+      // ambient bloom behind the desk
+      Kit.glow(c, X, 46, 64, "rgba(150,240,175,0.35)", 0.45);
+      Kit.glow(c, X, 44, 28, "rgba(225,255,235,0.50)", 0.55);
+
+      // monitor body
+      const mx = 141, my = 27, mw = 38, mh = 29;
+      c.fillStyle = "#010503";
+      c.fillRect(mx - 1, my - 1, mw + 2, mh + 2);
+      c.strokeStyle = "rgba(210,250,225,0.65)";
+      c.lineWidth = 0.3;
+      c.strokeRect(mx - 0.5, my - 0.5, mw + 1, mh + 1);
+
+      // screen
+      const sx = mx + 2, sy = my + 2, sw = mw - 4, sh = mh - 4;
+      const scr = c.createLinearGradient(0, sy, 0, sy + sh);
+      scr.addColorStop(0, "rgba(250,255,252,1)");
+      scr.addColorStop(0.55, "rgba(215,255,230,1)");
+      scr.addColorStop(1, "rgba(185,250,210,1)");
+      c.fillStyle = scr;
+      c.fillRect(sx, sy, sw, sh);
+
+      // spreadsheet
+      const cols = 7, rows = 12;
+      c.fillStyle = "rgba(0,28,13,0.45)";
+      c.fillRect(sx, sy + 3.0, sw, 0.5);
+      for (let i = 1; i < cols; i++) c.fillRect(sx + i * (sw / cols), sy, 0.28, sh);
+      c.fillRect(sx, sy, sw, 0.4);
+      const scroll = (t * 0.8) % 3;
+      for (let r = 0; r < rows; r++) {
+        const yy = sy + 0.8 + ((r + scroll) % rows) * (sh / rows);
+        c.fillStyle = "rgba(0,28,13,0.28)";
+        c.fillRect(sx + 0.5, yy, sw - 1, 0.2);
+      }
+      for (let i = 0; i < 10; i++) {
+        const rr = Math.floor(Ascii.hash2(i, 1, 71) * rows);
+        const cc = Math.floor(Ascii.hash2(i, 2, 71) * cols);
+        c.fillStyle = "rgba(0,32,15,0.7)";
+        c.fillRect(sx + cc * (sw / cols) + 0.6, sy + 0.6 + rr * (sh / rows), sw / cols - 1.2, 0.75);
+      }
+      // selected cell block
+      c.strokeStyle = "rgba(0,36,17,0.9)";
+      c.lineWidth = 0.3;
+      c.strokeRect(sx + 17, sy + 12, 6.5, 3.2);
+      // blinking cursor
+      if (Math.floor(t * 2) % 2 === 0) {
+        c.fillStyle = "rgba(0,40,18,0.95)";
+        c.fillRect(sx + 20.5, sy + 12.7, 0.9, 2.0);
+      }
+      // scanlines
+      c.fillStyle = "rgba(0,45,20,0.16)";
+      for (let yy = sy; yy < sy + sh; yy += 0.9) c.fillRect(sx, yy, sw, 0.26);
+      // glass reflection
+      c.save();
+      c.globalAlpha = 0.18;
+      c.fillStyle = "#ffffff";
+      c.beginPath();
+      c.moveTo(sx, sy + 4); c.lineTo(sx + 12, sy); c.lineTo(sx + 6, sy); c.lineTo(sx, sy + 2.2);
+      c.closePath(); c.fill();
+      c.restore();
+
+      // monitor stand
+      c.fillStyle = "#030a06";
+      c.fillRect(X - 5, my + mh + 1, 10, 2.2);
+      c.fillRect(X - 8, my + mh + 3.2, 16, 0.8);
+
+      // desk
+      const dw = 104;
+      c.fillStyle = "#050d08";
+      c.fillRect(X - dw / 2, 56.5, dw, 7.4);
+      c.fillStyle = "rgba(34,70,48,1)";
+      c.fillRect(X - dw / 2, 56.5, dw, 1.5);
+      c.fillStyle = "rgba(235,255,240,0.95)";
+      c.fillRect(X - dw / 2, 56.2, dw, 0.45);
+      // desk front scallops
+      c.fillStyle = "rgba(120,180,145,0.16)";
+      for (let i = 0; i < 8; i++) c.fillRect(X - dw / 2 + 4 + i * 12.4, 58.9, 8.5, 0.25);
+      // legs
+      c.fillStyle = "#020705";
+      c.fillRect(X - dw / 2 + 4, 63.5, 2.4, 22);
+      c.fillRect(X + dw / 2 - 6.4, 63.5, 2.4, 22);
+      c.strokeStyle = "rgba(150,205,165,0.32)";
+      c.lineWidth = 0.12;
+      c.strokeRect(X - dw / 2 + 4, 63.5, 2.4, 22);
+      c.strokeRect(X + dw / 2 - 6.4, 63.5, 2.4, 22);
+
+      // keyboard and mouse pad
+      c.fillStyle = "#06110b";
+      c.fillRect(X - 17, 55.2, 34, 1.6);
+      c.strokeStyle = "rgba(200,245,215,0.45)";
+      c.lineWidth = 0.1;
+      c.strokeRect(X - 17, 55.2, 34, 1.6);
+      c.fillStyle = "rgba(150,210,175,0.30)";
+      for (let i = 0; i < 12; i++) c.fillRect(X - 16 + i * 2.7, 55.55, 1.9, 0.28);
+      for (let i = 0; i < 3; i++) c.fillRect(X - 16, 56.0 + i * 0.22, 31, 0.08);
+      // mouse
+      c.fillStyle = "#08150e";
+      c.beginPath(); c.ellipse(X + 23, 55.9, 1.5, 0.9, 0, 0, 6.3); c.fill();
+      c.strokeStyle = "rgba(180,235,200,0.4)"; c.lineWidth = 0.08; c.stroke();
+
+      // mug + steam
+      c.fillStyle = "#0a1a10";
+      c.fillRect(X + 41, 53.2, 3.4, 3.1);
+      c.strokeStyle = "rgba(210,250,225,0.45)";
+      c.lineWidth = 0.12;
+      c.strokeRect(X + 41, 53.2, 3.4, 3.1);
+      c.beginPath(); c.arc(X + 45, 54.4, 1.0, -1.2, 1.2); c.stroke();
+      c.strokeStyle = "rgba(220,255,230,0.22)";
+      c.lineWidth = 0.1;
+      for (let k = 0; k < 3; k++) {
+        const yy = 53.0 - k * 0.75;
+        c.beginPath();
+        c.moveTo(X + 42.0, yy);
+        c.bezierCurveTo(X + 43.2, yy - 1.0, X + 41.4, yy - 1.8, X + 42.6, yy - 2.8);
+        c.stroke();
+      }
+
+      // worker silhouette, seen from behind (hoodie)
+      const bodyGrad = c.createLinearGradient(0, 54, 0, 90);
+      bodyGrad.addColorStop(0, "rgba(26,52,37,1)");
+      bodyGrad.addColorStop(0.45, "rgba(12,26,18,1)");
+      bodyGrad.addColorStop(1, "rgba(4,10,7,1)");
+      c.fillStyle = bodyGrad;
+      // torso and shoulders
+      c.beginPath();
+      c.moveTo(X - 18, 90);
+      c.lineTo(X - 18, 69);
+      c.bezierCurveTo(X - 18, 63.5, X - 14.5, 59.6, X - 9.5, 58.2);
+      c.bezierCurveTo(X - 7.4, 57.5, X - 5.6, 56.2, X - 4.6, 54.2);
+      c.lineTo(X + 4.6, 54.2);
+      c.bezierCurveTo(X + 5.6, 56.2, X + 7.4, 57.5, X + 9.5, 58.2);
+      c.bezierCurveTo(X + 14.5, 59.6, X + 18, 63.5, X + 18, 69);
+      c.lineTo(X + 18, 90);
+      c.closePath();
+      c.fill();
+      // hood bunched at the neck
+      c.fillStyle = "rgba(20,42,30,1)";
+      c.beginPath();
+      c.ellipse(X, 56.2, 8.6, 4.6, 0, 0, 6.3);
+      c.fill();
+      // neck
+      c.fillStyle = "rgba(14,30,21,1)";
+      c.fillRect(X - 2.8, 50.5, 5.6, 5);
+      // head
+      const headGrad = c.createLinearGradient(0, 39, 0, 52);
+      headGrad.addColorStop(0, "rgba(28,54,39,1)");
+      headGrad.addColorStop(1, "rgba(10,22,15,1)");
+      c.fillStyle = headGrad;
+      c.beginPath(); c.ellipse(X, 45.4, 5.7, 6.5, 0, 0, 6.3); c.fill();
+      // hair strands
+      c.strokeStyle = "rgba(150,210,170,0.16)";
+      c.lineWidth = 0.16;
+      for (let i = 0; i < 7; i++) {
+        const u = (i / 6 - 0.5) * 7.4;
+        c.beginPath();
+        c.moveTo(X + u, 39.4 + Math.abs(u) * 0.22);
+        c.quadraticCurveTo(X + u * 1.35, 43.5, X + u * 1.15, 47.5);
+        c.stroke();
+      }
+
+      // rim light on head and shoulders
+      c.strokeStyle = "rgba(230,255,240,0.85)";
+      c.lineWidth = 0.3;
+      c.beginPath(); c.ellipse(X, 45.4, 5.7, 6.5, 0, Math.PI * 1.02, Math.PI * 1.98); c.stroke();
+      c.strokeStyle = "rgba(220,255,232,0.45)";
+      c.lineWidth = 0.26;
+      c.beginPath(); c.moveTo(X - 17.9, 68.5); c.bezierCurveTo(X - 17.7, 63.6, X - 14.3, 59.9, X - 9.4, 58.5); c.stroke();
+      c.beginPath(); c.moveTo(X + 17.9, 68.5); c.bezierCurveTo(X + 17.7, 63.6, X + 14.3, 59.9, X + 9.4, 58.5); c.stroke();
+      // hood rim
+      c.strokeStyle = "rgba(200,250,218,0.30)";
+      c.lineWidth = 0.2;
+      c.beginPath(); c.ellipse(X, 56.2, 8.6, 4.6, 0, Math.PI * 1.1, Math.PI * 1.9); c.stroke();
+      // hair catchlights
+      c.fillStyle = "rgba(215,255,228,0.22)";
+      for (let i = 0; i < 16; i++) {
+        const a = -Math.PI / 2 + (Ascii.hash2(i, 3, 73) - 0.5) * 1.8;
+        const rr = 5.2 + Ascii.hash2(i, 4, 73) * 1.3;
+        c.fillRect(X + Math.cos(a) * rr, 45.4 + Math.sin(a) * rr * 1.24, 0.24, 0.24);
+      }
+
+      // office chair back (between camera and worker)
+      c.fillStyle = "#040b07";
+      c.beginPath();
+      c.roundRect(X - 18, 66.5, 36, 20, 6);
+      c.fill();
+      c.strokeStyle = "rgba(180,235,200,0.42)";
+      c.lineWidth = 0.28;
+      c.stroke();
+      c.fillStyle = "#020705";
+      c.fillRect(X - 1.6, 86, 3.2, 4);
+      // chair post shadow
+      c.fillStyle = "rgba(150,205,170,0.18)";
+      c.fillRect(X - 1.6, 86, 0.3, 4);
+    }
+
+    function draw(c, t) {
+      c.fillStyle = "#000"; c.fillRect(0, 0, W, H);
+
+      // slow dolly-in toward the vanishing point
+      const z = 1 + 0.075 * S(0, 110, t);
+      c.save();
+      c.translate(W / 2, 22);
+      c.scale(z, z);
+      c.translate(-W / 2, -22);
+
+      // back wall
+      c.fillStyle = "rgba(2,5,3,1)";
+      c.fillRect(0, 18, W, 14);
+      c.fillStyle = "rgba(90,140,110,0.13)";
+      c.fillRect(0, 18, W, 0.12);
+      c.fillRect(0, 31, W, 0.10);
+
+      // distant windows
+      for (let i = 0; i < 9; i++) {
+        c.fillStyle = `rgba(140,200,160,${0.07 + 0.05 * (i % 3)})`;
+        c.fillRect(26 + i * 30, 20, 18, 9);
+      }
+
+      // hanging fluorescent tubes receding
+      for (let k = 0; k < 3; k++) {
+        const y = 9.5 + k * 3.0;
+        const s = 1 - k * 0.24;
+        const flick = k === 1 ? (Math.sin(t * 26) > 0.3 ? 1 : 0.2) : 0.85 + 0.15 * Math.sin(t * 1.7 + k);
+        c.fillStyle = `rgba(245,255,248,${0.85 * s * flick})`;
+        c.fillRect(W / 2 - 52 * s, y, 104 * s, 0.5 + 0.25 * s);
+        Kit.glow(c, W / 2, y, 18 * s, "rgba(220,255,230,0.24)", 0.22 * flick);
+      }
+
+      // floor grid converging to the back
+      c.save();
+      c.strokeStyle = "rgba(150,205,170,0.13)";
+      c.lineWidth = 0.07;
+      for (let i = -7; i <= 7; i++) {
+        c.beginPath();
+        c.moveTo(W / 2 + i * 36, 30);
+        c.lineTo(W / 2 + i * 160, H + 20);
+        c.stroke();
+      }
+      for (let r = 0; r <= ROWS; r++) {
+        const y = rowY(r) + 8 * rowS(r);
+        c.strokeStyle = `rgba(150,205,170,${0.05 + 0.10 * rowS(r)})`;
+        c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke();
+      }
+      c.restore();
+
+      // rows far -> near
+      for (let r = ROWS; r >= 0; r--) deskRow(c, r, t);
+
+      // light cone from the nearest tube onto the workstation
+      c.save();
+      const g = c.createLinearGradient(W / 2, 10, W / 2, 56);
+      g.addColorStop(0, "rgba(235,255,240,0.34)");
+      g.addColorStop(0.65, "rgba(195,250,210,0.12)");
+      g.addColorStop(1, "rgba(160,240,180,0.04)");
+      c.fillStyle = g;
+      c.beginPath();
+      c.moveTo(W / 2 - 34, 9.6);
+      c.lineTo(W / 2 + 34, 9.6);
+      c.lineTo(W / 2 + 43, 56);
+      c.lineTo(W / 2 - 43, 56);
+      c.closePath(); c.fill();
+      c.restore();
+
+      station(c, t);
+
+      // dust in the beam
+      for (let i = 0; i < 40; i++) {
+        const u = Ascii.hash2(i, 1, 17);
+        const hh = Ascii.hash2(i, 2, 17);
+        const x = W / 2 + (u - 0.5) * 2 * (24 + 8 * hh);
+        const y = 12 + ((hh * 40 + t * (1.1 + Ascii.hash2(i, 3, 17) * 1.5)) % 42);
+        c.fillStyle = `rgba(225,255,230,${0.16 + 0.35 * Ascii.hash2(i, 4, 17)})`;
+        c.fillRect(x, y, 0.4, 0.4);
+      }
+
+      // occasional fluorescent stutter
+      if (Math.sin(t * 15.3) > 0.985) {
+        c.fillStyle = "rgba(220,255,230,0.03)";
+        c.fillRect(0, 0, W, H);
+      }
+
+      c.restore();
+
+      Scene.chapterCard(c, t, W, H, "IV", "ONTOLOGIA EMPRESARIAL", { in: 1.0, out: 5.4, y: 34, scale: 1.7 });
+    }
+
+    const style = (t) => ({
+      ramp: "fine",
+      palette: ["#050f09", "#86b78d", "#f2ffe8"],
+      seed: 12,
+      jitter: 0.09,
+      bloom: 0.45,
+      churn: 0.14,
+      glitch: t > 102 ? 0.2 : 0,
+      floor: 0.032,
+      fade: S(104, 109.4, t) * 0.95,
+    });
+
+    const sc = Scene.mount({ id: "ontology", duration: 110, draw: draw, style: style });
+
+    // KPI flicker
+    const kpi = document.getElementById("kpi");
+    if (kpi) {
+      sc.tl.fromTo(kpi, { opacity: 1 }, { opacity: 0.25, duration: 0.12, repeat: 300, yoyo: true, ease: "steps(1)" }, 20);
+    }
+
+    // corporate ticker crawl
+    sc.tl.fromTo("#tick", { xPercent: 0 }, { xPercent: -50, duration: 26, ease: "none", repeat: 2 }, 70);
+  </script>
+</template>

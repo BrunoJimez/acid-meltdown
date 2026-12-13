@@ -1,0 +1,40 @@
+﻿<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1920, height=1080" />
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+<style>
+  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #000; }
+  #root { position: absolute; inset: 0; }
+</style>
+</head>
+<body>
+  <div id="root" data-composition-id="main" data-start="0" data-duration="900" data-width="1920" data-height="1080">
+    <div id="boot" data-composition-id="boot" data-composition-src="compositions/00_boot.html"
+         data-start="0" data-duration="80" data-track-index="0" data-width="1920" data-height="1080"></div>
+    <div id="cancelled" data-composition-id="cancelled" data-composition-src="compositions/01_cancelled.html"
+         data-start="80" data-duration="120" data-track-index="1" data-width="1920" data-height="1080"></div>
+    <div id="meltdown" data-composition-id="meltdown" data-composition-src="compositions/02_meltdown.html"
+         data-start="200" data-duration="130" data-track-index="2" data-width="1920" data-height="1080"></div>
+    <div id="hauntology" data-composition-id="hauntology" data-composition-src="compositions/03_hauntology.html"
+         data-start="330" data-duration="120" data-track-index="3" data-width="1920" data-height="1080"></div>
+    <div id="ontology" data-composition-id="ontology" data-composition-src="compositions/04_ontology.html"
+         data-start="450" data-duration="110" data-track-index="4" data-width="1920" data-height="1080"></div>
+    <div id="accelerate" data-composition-id="accelerate" data-composition-src="compositions/05_accelerate.html"
+         data-start="560" data-duration="110" data-track-index="5" data-width="1920" data-height="1080"></div>
+    <div id="acid" data-composition-id="acid" data-composition-src="compositions/06_acid.html"
+         data-start="670" data-duration="120" data-track-index="6" data-width="1920" data-height="1080"></div>
+    <div id="outside" data-composition-id="outside" data-composition-src="compositions/07_outside.html"
+         data-start="790" data-duration="70" data-track-index="7" data-width="1920" data-height="1080"></div>
+    <div id="coda" data-composition-id="coda" data-composition-src="compositions/08_coda.html"
+         data-start="860" data-duration="40" data-track-index="8" data-width="1920" data-height="1080"></div>
+
+    <audio id="score" src="assets/music.m4a" data-start="0" data-duration="900" data-track-index="9" data-volume="1"></audio>
+  </div>
+  <script>
+    window.__timelines = window.__timelines || {};
+    window.__timelines["main"] = gsap.timeline({ paused: true });
+  </script>
+</body>
+</html>

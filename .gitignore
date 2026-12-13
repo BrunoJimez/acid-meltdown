@@ -1,0 +1,10 @@
+renders/
+_dev/
+_shots/
+bench/
+.hyperframes/
+node_modules/
+*.wav
+*.log
+__pycache__/
+.DS_Store

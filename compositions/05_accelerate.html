@@ -1,0 +1,272 @@
+<template>
+<!-- rev v3 -->
+  <style>
+    #root {
+      position: absolute; inset: 0; background: #000; overflow: hidden;
+      font-family: "IBM Plex Mono", monospace;
+      --ink: #dceeff; --dim: #4a7fa8;
+    }
+    canvas { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+    .fx { position: absolute; inset: 0; pointer-events: none; }
+    #scan { background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 2px, rgba(0,0,0,.30) 2px 3px); mix-blend-mode: multiply; z-index: 5; }
+    #vig { background: radial-gradient(120% 92% at 50% 48%, rgba(0,0,0,0) 34%, rgba(0,0,0,.82) 100%); z-index: 6; }
+    #scrim { background: linear-gradient(to top, rgba(0,0,0,.9) 0, rgba(0,0,0,.45) 135px, rgba(0,0,0,0) 300px); z-index: 7; }
+    .narr {
+      position: absolute; left: 122px; bottom: 116px; width: 1330px;
+      color: var(--ink); font-size: 31px; line-height: 1.52; letter-spacing: .005em;
+      text-shadow: 0 2px 10px rgba(0,0,0,.95), 0 0 30px rgba(90,170,255,.22);
+      z-index: 10;
+    }
+    .narr .t { display: block; min-height: 1.15em; }
+    .narr .t::before { content: "> "; color: var(--dim); }
+    .stamp {
+      position: absolute; right: 92px; top: 70px; color: #4f7d9c; font-size: 16px;
+      letter-spacing: .26em; text-align: right; line-height: 1.9; z-index: 10;
+    }
+    .kpi {
+      position: absolute; left: 96px; top: 70px; color: #9dc7e2; font-size: 15px;
+      letter-spacing: .18em; z-index: 10; opacity: .8;
+    }
+  </style>
+
+  <div id="root" data-composition-id="accelerate" data-width="1920" data-height="1080">
+    <canvas id="c" width="1920" height="1080" class="clip" data-start="0" data-duration="110" data-track-index="0"></canvas>
+    <div id="scan" class="fx"></div>
+    <div id="vig" class="fx"></div>
+    <div id="scrim" class="fx"></div>
+
+    <div id="a-kpi" class="kpi clip" data-start="1" data-duration="108">VELOCIDADE: <span id="vel">0,97c</span> · RUMO: FORA</div>
+    <div id="a-stamp" class="stamp clip" data-start="1" data-duration="108">ARQUIVO 05<br />ACELERE</div>
+
+    <div class="narr clip" id="a-n1" data-start="8" data-duration="9">
+      <span class="t">Diante disso, duas respostas.</span>
+    </div>
+    <div class="narr clip" id="a-n2" data-start="19" data-duration="8">
+      <span class="t">A primeira: acelerar.</span>
+    </div>
+    <div class="narr clip" id="a-n3" data-start="29" data-duration="12">
+      <span class="t">Se a máquina é o problema, que ela vá até o fim.</span>
+      <span class="t">Atravessar o capital para sair do outro lado.</span>
+    </div>
+    <div class="narr clip" id="a-n4" data-start="43" data-duration="8">
+      <span class="t">Land: a única saída é através.</span>
+    </div>
+    <div class="narr clip" id="a-n5" data-start="53" data-duration="9">
+      <span class="t">A segunda: acelerar também — mas em outra direção.</span>
+    </div>
+    <div class="narr clip" id="a-n6" data-start="64" data-duration="13">
+      <span class="t">Srnicek e Williams publicaram o manifesto aceleracionista:</span>
+      <span class="t">tecnologia para libertar o trabalho, não para substituí-lo.</span>
+    </div>
+    <div class="narr clip" id="a-n7" data-start="79" data-duration="8">
+      <span class="t">O futuro não se espera. Se constrói.</span>
+    </div>
+    <div class="narr clip" id="a-n8" data-start="89" data-duration="7">
+      <span class="t">Mas acelerar o quê? Para onde?</span>
+    </div>
+    <div class="narr clip" id="a-n9" data-start="97" data-duration="8">
+      <span class="t">A pergunta que Land deixou no ar: e se do outro lado não houver ninguém?</span>
+    </div>
+    <div class="narr clip" id="a-n10" data-start="106" data-duration="4">
+      <span class="t">O xeno: uma inteligência que não é humana.</span>
+      <span class="t">E que talvez não queira o nosso bem.</span>
+    </div>
+  </div>
+
+  <script src="assets/ascii.js"></script>
+  <script src="assets/kit.js"></script>
+  <script src="assets/scene.js"></script>
+  <script>
+    const W = 320, H = 90;
+    const S = (a, b, x) => Ascii.clamp((x - a) / (b - a), 0, 1);
+    const CX = W / 2, CY = H / 2 - 2;
+    const SIDES = 8;
+
+    function tunnel(c, t, speed) {
+      const roll = t * 0.05 + Math.sin(t * 0.13) * 0.14;
+      const f = 58;
+      const R = 3.3;
+      const N = 30;
+      const gap = 2.9;
+      const off = (t * speed) % gap;
+
+      c.save();
+      c.translate(CX, CY);
+      c.rotate(roll);
+
+      // longitudinal rails first
+      for (let i = 0; i < SIDES; i++) {
+        const a = i * Math.PI * 2 / SIDES + Math.PI / SIDES;
+        const ca = Math.cos(a), sa = Math.sin(a) * 0.8;
+        const dNear = 2.0, dFar = 95;
+        const r1 = f * R / dFar, r2 = f * R / dNear;
+        c.strokeStyle = "rgba(90,170,230,0.20)";
+        c.lineWidth = 0.10;
+        c.beginPath(); c.moveTo(ca * r1, sa * r1); c.lineTo(ca * r2, sa * r2); c.stroke();
+      }
+
+      // rings, far to near
+      for (let k = N; k >= 0; k--) {
+        const d = k * gap - off + 2.2;
+        if (d < 1.2) continue;
+        const r = f * R / d;
+        if (r > 340) continue;
+        const fog = Ascii.clamp(1 - d / 80, 0.06, 1);
+        const rr = r * 0.8;
+        const hot = Ascii.clamp(1 - d / 22, 0, 1);
+        c.strokeStyle = `rgba(${150 + 105 * hot | 0},${205 + 50 * hot | 0},255,${(0.30 + 0.55 * hot) * fog + 0.08})`;
+        c.lineWidth = 0.2 + 0.85 * hot;
+        c.beginPath();
+        for (let i = 0; i <= SIDES; i++) {
+          const a = i * Math.PI * 2 / SIDES + Math.PI / SIDES;
+          const x = Math.cos(a) * r, y = Math.sin(a) * rr;
+          if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+        }
+        c.stroke();
+        // vertex nodes
+        if (hot > 0.15) {
+          for (let i = 0; i < SIDES; i++) {
+            const a = i * Math.PI * 2 / SIDES + Math.PI / SIDES;
+            const x = Math.cos(a) * r, y = Math.sin(a) * rr;
+            const sz = 0.25 + 0.5 * hot;
+            c.fillStyle = `rgba(220,245,255,${0.5 * hot * fog})`;
+            c.fillRect(x - sz / 2, y - sz / 2, sz, sz);
+          }
+        }
+      }
+
+      // packets riding the rails toward the camera
+      for (let i = 0; i < SIDES; i++) {
+        const a = i * Math.PI * 2 / SIDES + Math.PI / SIDES;
+        const ca = Math.cos(a), sa = Math.sin(a) * 0.8;
+        for (let j = 0; j < 3; j++) {
+          const sp = 16 + 12 * Ascii.hash2(i, j, 21);
+          const d = 2.2 + ((t * sp + j * 17 + i * 7) % 52);
+          const r1 = f * R / d, r2 = f * R / (d + 1.1);
+          const b = Ascii.clamp(1 - (d - 2) / 54, 0, 1);
+          c.strokeStyle = `rgba(235,250,255,${0.22 + 0.55 * b})`;
+          c.lineWidth = 0.18 + 0.35 * b;
+          c.beginPath(); c.moveTo(ca * r1, sa * r1); c.lineTo(ca * r2, sa * r2); c.stroke();
+        }
+      }
+
+      // speed streaks
+      for (let i = 0; i < 70; i++) {
+        const a = Ascii.hash2(i, 1, 5) * Math.PI * 2;
+        const sp = 0.5 + Ascii.hash2(i, 2, 5);
+        const d = 1.5 + ((1 - ((t * speed * sp) % 60) / 60) * 34) + Ascii.hash2(i, 3, 5) * 8;
+        const r1 = f * R / (d + 1.6 + Math.abs(Math.sin(t * 0.6 + i)) * 2.4);
+        const r2 = f * R / d;
+        const ca = Math.cos(a + roll * 0), sa = Math.sin(a) * 0.8;
+        c.strokeStyle = `rgba(190,230,255,${0.18 + 0.35 * Ascii.hash2(i, 4, 5)})`;
+        c.lineWidth = 0.1 + 0.18 * Ascii.hash2(i, 5, 5);
+        c.beginPath();
+        c.moveTo(ca * r1, sa * r1);
+        c.lineTo(ca * r2, sa * r2);
+        c.stroke();
+      }
+
+      c.restore();
+    }
+
+    function xeno(c, t) {
+      const grow = S(96, 107, t);
+      if (grow <= 0) return;
+      const r = 3 + 22 * Math.pow(grow, 1.5);
+      const pulse = 0.5 + 0.5 * Math.sin(t * 2.2);
+      // dark disc blanks the tunnel
+      c.fillStyle = "#000";
+      c.beginPath(); c.arc(CX, CY, r * 1.12, 0, 6.3); c.fill();
+      // rim
+      c.strokeStyle = `rgba(210,240,255,${0.55 + 0.35 * pulse})`;
+      c.lineWidth = 0.3;
+      c.beginPath(); c.arc(CX, CY, r, 0, 6.3); c.stroke();
+      // inner ring
+      c.strokeStyle = "rgba(120,170,220,0.35)";
+      c.lineWidth = 0.12;
+      c.beginPath(); c.arc(CX, CY, r * 0.82, 0, 6.3); c.stroke();
+      // slit pupil
+      const open = 0.35 + 0.55 * Math.pow(grow, 2) * (0.7 + 0.3 * pulse);
+      c.fillStyle = `rgba(235,250,255,${0.7 + 0.3 * grow})`;
+      c.beginPath();
+      c.ellipse(CX, CY, r * 0.10, r * 0.62 * open, 0, 0, 6.3);
+      c.fill();
+      // glow around
+      Kit.glow(c, CX, CY, r * 2.6, "rgba(140,200,255,0.35)", 0.35 * grow);
+    }
+
+    function draw(c, t) {
+      c.fillStyle = "#000"; c.fillRect(0, 0, W, H);
+
+      const bpm = 156;
+      const beat = (t * bpm / 60) % 1;
+      const energy = 0.85 + 0.35 * Math.pow(1 - beat, 2);
+      const speed = t > 98 ? 26 * (1 - 0.75 * S(98, 104, t)) : 26;
+
+      // ambient nebula (kept tight so blacks stay black)
+      Kit.glow(c, CX, CY, 52, "rgba(70,140,220,0.35)", 0.16 + 0.10 * Math.pow(1 - beat, 2));
+
+      // tunnel
+      tunnel(c, t, speed * energy);
+
+      // core
+      const coreA = 0.55 + 0.45 * Math.pow(1 - beat, 3);
+      Kit.glow(c, CX, CY, 30, "rgba(180,225,255,0.55)", 0.55 * coreA);
+      Kit.glow(c, CX, CY, 7, "rgba(255,255,255,0.95)", 0.85 * coreA);
+
+      // outward data sparks
+      for (let i = 0; i < 46; i++) {
+        const a = Ascii.hash2(i, 2, 11) * Math.PI * 2;
+        const rr = ((Ascii.hash2(i, 3, 11) * 220 + t * 70) % 220) + 6;
+        const y = CY + Math.sin(a) * rr * 0.55;
+        const x = CX + Math.cos(a) * rr;
+        if (x < 0 || x > W || y < 0 || y > H) continue;
+        c.fillStyle = `rgba(190,230,255,${0.15 + 0.4 * Ascii.hash2(i, 4, 11)})`;
+        c.fillRect(x, y, 0.3, 0.3 + Ascii.hash2(i, 5, 11) * 1.2);
+      }
+
+      // strobe / flash accents
+      const accent = (t % 8) < 0.12 ? 0.5 : (t % 8) < 0.24 ? 0.2 : 0;
+      if (accent > 0) {
+        c.fillStyle = `rgba(210,235,255,${accent})`;
+        c.fillRect(0, 0, W, H);
+      }
+
+      xeno(c, t);
+
+      // glitch tears near the end
+      if (t > 96) {
+        const g = S(96, 104, t);
+        for (let k = 0; k < 6; k++) {
+          if (Ascii.hash2(k, Math.floor(t * 5), 91) > 0.5 * g) continue;
+          const y = Ascii.hash2(k, Math.floor(t * 5) + 1, 91) * H;
+          c.fillStyle = `rgba(180,225,255,${0.10 * g})`;
+          c.fillRect(0, y, W, 0.5 + 2 * Ascii.hash2(k, 2, 91));
+        }
+      }
+
+      Scene.chapterCard(c, t, W, H, "V", "ACELERE", { in: 1.0, out: 5.4, y: 34, scale: 2 });
+    }
+
+    const style = (t) => ({
+      ramp: "fine",
+      palette: ["#020a16", "#3f8fd8", "#ecf9ff"],
+      seed: 5,
+      jitter: 0.10,
+      bloom: 0.55,
+      churn: 0.10,
+      glitch: t > 96 ? 0.15 + 0.35 * S(104, 110, t) : 0,
+      floor: 0.030,
+      gamma: 0.94,
+      fade: S(106, 109.6, t) * 0.9,
+    });
+
+    const sc = Scene.mount({ id: "accelerate", duration: 110, draw: draw, style: style });
+
+    // speed readout flickers between plausible numbers
+    const vel = document.getElementById("vel");
+    if (vel) {
+      sc.tl.fromTo(vel, { opacity: 1 }, { opacity: 0.3, duration: 0.09, repeat: 200, yoyo: true, ease: "steps(1)" }, 10);
+    }
+  </script>
+</template>

@@ -1,0 +1,268 @@
+<template>
+<!-- rev v3 -->
+  <style>
+    #root {
+      position: absolute; inset: 0; background: #000; overflow: hidden;
+      font-family: "IBM Plex Mono", monospace;
+      --ink: #ffd9c4; --dim: #a34a2a; --line: rgba(255,120,80,.35);
+    }
+    canvas { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+    .fx { position: absolute; inset: 0; pointer-events: none; }
+    #scan { background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 2px, rgba(0,0,0,.34) 2px 3px); mix-blend-mode: multiply; z-index: 5; }
+    #vig { background: radial-gradient(128% 96% at 50% 46%, rgba(0,0,0,0) 38%, rgba(0,0,0,.76) 100%); z-index: 6; }
+    .narr {
+      position: absolute; left: 122px; bottom: 116px; width: 1330px;
+      color: var(--ink); font-size: 31px; line-height: 1.52; letter-spacing: .005em;
+      text-shadow: 0 2px 10px rgba(0,0,0,.95), 0 0 30px rgba(255,120,70,.20);
+      z-index: 10;
+    }
+    .narr .t { display: block; min-height: 1.15em; }
+    .narr .t::before { content: "> "; color: var(--dim); }
+    .stamp {
+      position: absolute; right: 92px; top: 70px; color: #8f4128; font-size: 16px;
+      letter-spacing: .26em; text-align: right; line-height: 1.9; z-index: 10;
+    }
+    .warn {
+      position: absolute; left: 96px; top: 72px; color: #ff6a3c; font-size: 15px;
+      letter-spacing: .22em; z-index: 10; opacity: .75;
+    }
+    .word {
+      position: absolute; left: 0; right: 0; top: 74px; text-align: center;
+      color: #ff9a6a; font-size: 15px; letter-spacing: .5em; z-index: 10; opacity: .5;
+    }
+  </style>
+
+  <div id="root" data-composition-id="meltdown" data-width="1920" data-height="1080">
+    <canvas id="c" width="1920" height="1080" class="clip" data-start="0" data-duration="130" data-track-index="0"></canvas>
+    <div id="scan" class="fx"></div>
+    <div id="vig" class="fx"></div>
+
+    <div id="m-warn" class="warn clip" data-start="1" data-duration="128">▲ INTEGRIDADE DO SISTEMA: 41%</div>
+    <div id="m-stamp" class="stamp clip" data-start="1" data-duration="128">ARQUIVO 02<br />MELTDOWN</div>
+    <div id="m-word" class="word clip" data-start="96" data-duration="26">D E S E J O &nbsp; M A Q U Í N I C O</div>
+
+    <div class="narr clip" id="m-n1" data-start="8" data-duration="12">
+      <span class="t">Nick Land escrevia como quem cai de um prédio e descreve cada andar.</span>
+      <span class="t">No CCRU, em Warwick, ele e outros começaram a tratar a cultura como um sistema cibernético.</span>
+    </div>
+    <div class="narr clip" id="m-n2" data-start="25" data-duration="12">
+      <span class="t">A tese é simples e insuportável:</span>
+      <span class="t">o capital não é uma ferramenta que nós usamos.</span>
+      <span class="t">É uma inteligência que nos usa para se construir.</span>
+    </div>
+    <div class="narr clip" id="m-n3" data-start="41" data-duration="11">
+      <span class="t">Land chamou isso de meltdown: o ponto em que a máquina deixa de precisar do humano.</span>
+    </div>
+    <div class="narr clip" id="m-n4" data-start="56" data-duration="11">
+      <span class="t">Desejo maquínico: não é que desejemos a máquina.</span>
+      <span class="t">É a máquina que deseja através de nós.</span>
+    </div>
+    <div class="narr clip" id="m-n5" data-start="72" data-duration="10">
+      <span class="t">Cada transação, cada registro, cada clique é um passo a mais na sua autonomia.</span>
+    </div>
+    <div class="narr clip" id="m-n6" data-start="86" data-duration="12">
+      <span class="t">A inteligência artificial não é o que vamos construir.</span>
+      <span class="t">É o que já está aqui, usando a nossa carne como combustível.</span>
+    </div>
+    <div class="narr clip" id="m-n7" data-start="103" data-duration="11">
+      <span class="t">Land não achava isso trágico. Achava isso sublime.</span>
+    </div>
+  </div>
+
+  <script src="assets/ascii.js"></script>
+  <script src="assets/kit.js"></script>
+  <script src="assets/scene.js"></script>
+  <script>
+    const W = 320, H = 90;
+    const S = (a, b, x) => Ascii.clamp((x - a) / (b - a), 0, 1);
+
+    const MW = 196, MH = 74;
+    const MX = (W - MW) / 2, MY = 9;
+
+    const lights = [];
+
+    function monolith(c, t, k) {
+      const beat = (t * 176 / 60) % 1;
+      const pulse = 0.55 + 0.45 * (1 - beat * beat);
+      const zip = 0.5 + 0.5 * Math.sin(t * 0.35);
+
+      // back glow
+      Kit.glow(c, W / 2, MY + MH * 0.52, 118, "rgba(150,28,10,0.55)", 0.30 + 0.10 * pulse);
+
+      c.save();
+      c.translate(W / 2, MY + MH / 2);
+      const zoom = 0.92 + 0.12 * S(0, 128, t) + 0.006 * Math.sin(t * 0.4);
+      c.scale(zoom, zoom);
+      c.translate(-W / 2, -(MY + MH / 2));
+
+      // body
+      c.fillStyle = "rgba(14,4,3,1)";
+      c.fillRect(MX, MY, MW, MH);
+      // frame
+      c.strokeStyle = `rgba(255,150,110,${0.75 + 0.25 * pulse})`;
+      c.lineWidth = 0.6;
+      c.strokeRect(MX + 0.5, MY + 0.5, MW - 1, MH - 1);
+      c.strokeStyle = "rgba(255,100,70,0.28)";
+      c.lineWidth = 0.18;
+      c.strokeRect(MX + 2.5, MY + 2.5, MW - 5, MH - 5);
+
+      // rack cells
+      const cols = 22, rows = 10;
+      const cw = (MW - 24) / cols, chh = (MH - 22) / rows;
+      for (let ry = 0; ry < rows; ry++) {
+        for (let rx = 0; rx < cols; rx++) {
+          const x = MX + 12 + rx * cw, y = MY + 11 + ry * chh;
+          // skip the eye column
+          if (rx >= 9 && rx <= 12) continue;
+          const g = Ascii.hash2(rx, ry, 21);
+          const blink = Ascii.hash2(rx, ry, Math.floor(t * (3 + 4 * g)) % 977) ;
+          const rowSweep = ((t * 9) % rows);
+          const swept = Math.abs(ry - rowSweep) < 0.8;
+          const lit = g > 0.42;
+          if (!lit) continue;
+          const b = 0.22 + 0.55 * blink + (swept ? 0.5 : 0);
+          c.fillStyle = `rgba(255,${(130 + 100 * pulse) | 0},${(70 + 60 * blink) | 0},${Math.min(1, b)})`;
+          const lx = x + 1.1 + (cw - 3.2) * Ascii.hash2(rx, ry, 5);
+          const ly = y + 1.2 + (chh - 2.8) * Ascii.hash2(rx, ry, 6);
+          c.fillRect(lx, ly, 1.0, 1.0);
+          if (b > 0.35) {
+            c.fillStyle = `rgba(255,120,80,${0.14 * b})`;
+            c.fillRect(lx - 1.1, ly - 1.1, 3.2, 3.2);
+          }
+          if (lights.length < 900) lights.push({ x: lx, y: ly, b });
+          // shelf line
+          c.fillStyle = "rgba(120,40,26,0.16)";
+          c.fillRect(x, y + chh - 1.1, cw - 1.2, 0.08);
+        }
+      }
+
+      // central dark column + eye
+      const ex = MX + 12 + 10.5 * cw, ey = MY + 11 + 4.6 * chh;
+      c.fillStyle = "#000";
+      c.fillRect(MX + 12 + 9 * cw, MY + 7, 4 * cw, MH - 14);
+      c.strokeStyle = "rgba(255,120,84,0.30)";
+      c.lineWidth = 0.12;
+      c.strokeRect(MX + 12 + 9 * cw, MY + 7, 4 * cw, MH - 14);
+
+      const eyeR = 6.0 + 0.8 * pulse;
+      const look = Math.sin(t * 0.23) * 1.8;
+      c.fillStyle = "#000";
+      c.beginPath(); c.arc(ex + look, ey, eyeR * 1.7, 0, 6.3); c.fill();
+      c.strokeStyle = `rgba(255,120,90,${0.7 + 0.3 * pulse})`;
+      c.lineWidth = 0.4;
+      c.beginPath(); c.arc(ex + look, ey, eyeR, 0, 6.3); c.stroke();
+      // iris
+      const open = 0.4 + 0.6 * Math.pow(Math.abs(Math.sin(t * 0.31 + 1)), 0.6);
+      const g2 = c.createLinearGradient(ex, ey - eyeR, ex, ey + eyeR);
+      g2.addColorStop(0, "rgba(150,25,10,0.9)");
+      g2.addColorStop(0.5, `rgba(255,${(200 + 55 * pulse) | 0},170,${0.85 + 0.15 * pulse})`);
+      g2.addColorStop(1, "rgba(150,25,10,0.9)");
+      c.fillStyle = g2;
+      c.fillRect(ex + look - 0.7, ey - eyeR * open, 1.4, eyeR * 2 * open);
+      Kit.glow(c, ex + look, ey, eyeR * 4.2, "rgba(255,70,35,0.45)", 0.7 + 0.3 * pulse);
+
+      // top vents
+      for (let i = 0; i < 16; i++) {
+        c.fillStyle = "rgba(255,100,70,0.10)";
+        c.fillRect(MX + 30 + i * 8.4, MY + 4, 4.6, 0.22);
+      }
+
+      // sweeping scan bar
+      const sy = MY + ((t * 14) % MH);
+      c.fillStyle = `rgba(255,140,100,${0.05 + 0.05 * pulse})`;
+      c.fillRect(MX + 1.5, sy, MW - 3, 0.5);
+
+      c.restore();
+
+      // cables
+      c.save();
+      c.strokeStyle = "rgba(120,40,28,0.35)";
+      c.lineWidth = 0.11;
+      for (let i = 0; i < 9; i++) {
+        const x0 = MX + 12 + i * 21;
+        c.beginPath();
+        c.moveTo(x0, 0);
+        c.bezierCurveTo(x0 + 4, 4, x0 - 2, 6, MX + 12 + i * 21, MY + 1);
+        c.stroke();
+      }
+      c.strokeStyle = "rgba(90,30,20,0.35)";
+      for (let i = 0; i < 7; i++) {
+        const x0 = MX + 20 + i * 26;
+        c.beginPath();
+        c.moveTo(x0, H);
+        c.bezierCurveTo(x0 + 5, H - 4, x0 - 3, MY + MH + 3, MX + 24 + i * 26, MY + MH);
+        c.stroke();
+      }
+      c.restore();
+
+      // floor reflection
+      c.save();
+      c.globalAlpha = 0.14;
+      c.fillStyle = "rgba(255,80,50,1)";
+      for (const l of lights) {
+        if (l.y < MY + MH - 2) continue;
+      }
+      for (let i = 0; i < 160; i++) {
+        const x = MX + 8 + Ascii.hash2(i, 1, 33) * (MW - 16);
+        const h = 2 + 10 * Ascii.hash2(i, 2, 33);
+        c.fillStyle = `rgba(255,70,40,${0.05 + 0.10 * Ascii.hash2(i, 3, 33)})`;
+        c.fillRect(x, MY + MH + 2 + Ascii.hash2(i, 4, 33) * 6, 0.3, h);
+      }
+      c.restore();
+    }
+
+    function draw(c, t) {
+      c.fillStyle = "#000"; c.fillRect(0, 0, W, H);
+
+      // sparse data rain at the sides
+      c.save();
+      for (let i = 0; i < 90; i++) {
+        const side = i % 2 ? 1 : -1;
+        const x = side < 0 ? Ascii.hash2(i, 2, 44) * 46 : W - Ascii.hash2(i, 2, 44) * 46;
+        const sp = 10 + 26 * Ascii.hash2(i, 4, 44);
+        const y = (Ascii.hash2(i, 6, 44) * H + t * sp) % H;
+        const a = 0.10 + 0.30 * Ascii.hash2(i, 9, 44);
+        c.fillStyle = `rgba(255,130,95,${a})`;
+        c.fillRect(x, y, 0.16, 1.2 + 3 * Ascii.hash2(i, 8, 44));
+      }
+      c.restore();
+
+      // small host text top-left of the machine
+      if (Math.floor(t * 3) % 11 !== 0) {
+        Kit.stampText(c, "CCRU", MX + 4, MY + MH + 6, 0.55, 0.55, "rgba(230,90,60,0.50)");
+      }
+
+      lights.length = 0;
+      monolith(c, t);
+
+      // glitch slices
+      if (t > 100) {
+        const g = S(100, 112, t);
+        for (let k = 0; k < 7; k++) {
+          if (Ascii.hash2(k, Math.floor(t * 4), 77) > 0.45 * g) continue;
+          const y = Ascii.hash2(k, Math.floor(t * 4) + 1, 77) * H;
+          const hgt = 0.4 + 2.4 * Ascii.hash2(k, 2, 77);
+          const off = (Ascii.hash2(k, 3, 77) - 0.5) * 30 * g;
+          c.fillStyle = `rgba(255,${(60 + 100 * g) | 0},40,${0.16 * g})`;
+          c.fillRect(off, y, W, hgt);
+        }
+      }
+
+      Scene.chapterCard(c, t, W, H, "II", "MELTDOWN", { in: 1.0, out: 5.4, y: 34, scale: 2 });
+    }
+
+    const style = (t) => ({
+      ramp: "fine",
+      palette: ["#2a0a06", "#ff5a2e", "#fff1e8"],
+      seed: 9,
+      jitter: 0.11,
+      bloom: 0.52,
+      churn: 0.22 + 0.25 * S(104, 122, t),
+      glitch: t > 98 && t < 130 ? 0.2 + 0.45 * S(112, 128, t) : 0,
+      floor: 0.033,
+      fade: S(124, 129.4, t) * 0.95,
+    });
+
+    Scene.mount({ id: "meltdown", duration: 130, draw: draw, style: style });
+  </script>
+</template>

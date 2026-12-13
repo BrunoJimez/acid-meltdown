@@ -1,0 +1,274 @@
+<template>
+<!-- rev v3 -->
+  <style>
+    #root {
+      position: absolute; inset: 0; background: #000; overflow: hidden;
+      font-family: "IBM Plex Mono", monospace;
+      --ink: #e6f2ff; --dim: #4d7fa6;
+    }
+    canvas { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+    .fx { position: absolute; inset: 0; pointer-events: none; }
+    #scan { background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 2px, rgba(0,0,0,.28) 2px 3px); mix-blend-mode: multiply; z-index: 5; }
+    #vig { background: radial-gradient(120% 92% at 50% 46%, rgba(0,0,0,0) 30%, rgba(0,0,0,.84) 100%); z-index: 6; }
+    #scrim { background: linear-gradient(to top, rgba(0,0,0,.9) 0, rgba(0,0,0,.42) 135px, rgba(0,0,0,0) 300px); z-index: 7; }
+    .narr {
+      position: absolute; left: 122px; bottom: 116px; width: 1330px;
+      color: var(--ink); font-size: 31px; line-height: 1.52; letter-spacing: .005em;
+      text-shadow: 0 2px 10px rgba(0,0,0,.95), 0 0 30px rgba(140,190,255,.2);
+      z-index: 10;
+    }
+    .narr .t { display: block; min-height: 1.15em; }
+    .narr .t::before { content: "> "; color: var(--dim); }
+    .stamp {
+      position: absolute; right: 92px; top: 70px; color: #4f7d9c; font-size: 16px;
+      letter-spacing: .26em; text-align: right; line-height: 1.9; z-index: 10;
+    }
+    .kpi {
+      position: absolute; left: 96px; top: 70px; color: #9dc7e2; font-size: 15px;
+      letter-spacing: .18em; z-index: 10; opacity: .8;
+    }
+  </style>
+
+  <div id="root" data-composition-id="outside" data-width="1920" data-height="1080">
+    <canvas id="c" width="1920" height="1080" class="clip" data-start="0" data-duration="70" data-track-index="0"></canvas>
+    <div id="scan" class="fx"></div>
+    <div id="vig" class="fx"></div>
+    <div id="scrim" class="fx"></div>
+
+    <div id="o-kpi" class="kpi clip" data-start="1" data-duration="68">FORA: EM DIRETO · LUZ: NEGRA · HORIZONTE: INSTÁVEL</div>
+    <div id="o-stamp" class="stamp clip" data-start="1" data-duration="68">ARQUIVO 07<br />O LADO DE FORA</div>
+
+    <div class="narr clip" id="o-n1" data-start="8" data-duration="11">
+      <span class="t">Land olhou para o fora e viu o abismo.</span>
+    </div>
+    <div class="narr clip" id="o-n2" data-start="21" data-duration="11">
+      <span class="t">Fisher olhou para o fora e viu o estranho.</span>
+    </div>
+    <div class="narr clip" id="o-n3" data-start="34" data-duration="11">
+      <span class="t">O eerie: a sensação de que algo está olhando de volta.</span>
+    </div>
+    <div class="narr clip" id="o-n4" data-start="47" data-duration="10">
+      <span class="t">Talvez o fora não seja um lugar. Seja uma direção.</span>
+    </div>
+    <div class="narr clip" id="o-n5" data-start="59" data-duration="9">
+      <span class="t">Talvez não haja saída. Talvez haja apenas êxodo.</span>
+    </div>
+  </div>
+
+  <script src="assets/ascii.js"></script>
+  <script src="assets/kit.js"></script>
+  <script src="assets/scene.js"></script>
+  <script>
+    const W = 320, H = 90;
+    const S = (a, b, x) => Ascii.clamp((x - a) / (b - a), 0, 1);
+    const HOR = 55;
+    const EYE_X = W / 2, EYE_Y = 33;
+
+    function stars(c, t) {
+      for (let i = 0; i < 150; i++) {
+        const x = Ascii.hash2(i, 1, 3) * W;
+        const y = Ascii.hash2(i, 2, 3) * (HOR - 6);
+        const tw = 0.25 + 0.75 * Math.pow(0.5 + 0.5 * Math.sin(t * (0.5 + Ascii.hash2(i, 3, 3) * 1.6) + i), 2);
+        const b = (0.10 + 0.55 * Ascii.hash2(i, 4, 3)) * tw * (1 - y / HOR * 0.55);
+        c.fillStyle = `rgba(190,220,255,${b.toFixed(3)})`;
+        c.fillRect(x, y, 0.2 + Ascii.hash2(i, 5, 3) * 0.35, 0.2 + Ascii.hash2(i, 6, 3) * 0.35);
+      }
+    }
+
+    function eclipse(c, t) {
+      const rise = S(0, 18, t) * 1.6 + 1;
+      const cy = EYE_Y + 4 - rise + Math.sin(t * 0.35) * 0.9;
+      const r = 13.5;
+      const pulse = 0.55 + 0.45 * Math.sin(t * 0.5);
+      // outer halo
+      Kit.glow(c, EYE_X, cy, r * 4.2, "rgba(150,200,255,0.16)", 0.22 + 0.05 * pulse);
+      Kit.glow(c, EYE_X, cy, r * 2.1, "rgba(200,230,255,0.28)", 0.30);
+      // corona: many fine spikes
+      c.save();
+      c.translate(EYE_X, cy);
+      c.rotate(t * 0.05 + Math.sin(t * 0.13) * 0.02);
+      for (let i = 0; i < 190; i++) {
+        const a = Ascii.hash2(i, 1, 8) * Math.PI * 2;
+        const len = r * (1.08 + 0.45 * Math.pow(Ascii.hash2(i, 2, 8), 2) + 0.10 * Math.sin(t * 2.2 + i));
+        const b = 0.20 + 0.55 * Ascii.hash2(i, 3, 8) * (0.6 + 0.4 * pulse);
+        c.strokeStyle = `rgba(210,235,255,${b.toFixed(3)})`;
+        c.lineWidth = 0.06 + 0.10 * Ascii.hash2(i, 4, 8);
+        c.beginPath();
+        c.moveTo(Math.cos(a) * r * 1.02, Math.sin(a) * r * 1.02);
+        c.lineTo(Math.cos(a) * len, Math.sin(a) * len);
+        c.stroke();
+      }
+      // prominences
+      for (let i = 0; i < 7; i++) {
+        const a = Ascii.hash2(i, 6, 8) * Math.PI * 2;
+        const rr = r * (1.04 + 0.06 * Math.sin(t * 0.9 + i * 2));
+        c.strokeStyle = `rgba(235,245,255,${0.5 + 0.3 * Math.sin(t + i)})`;
+        c.lineWidth = 0.18;
+        c.beginPath();
+        c.arc(0, 0, rr, a, a + 0.10 + 0.08 * Ascii.hash2(i, 7, 8));
+        c.stroke();
+      }
+      c.restore();
+      // dark disc over the corona center
+      c.fillStyle = "#000";
+      c.beginPath(); c.arc(EYE_X, cy, r, 0, 6.3); c.fill();
+      // diamond ring glint
+      const glint = Math.pow(Math.max(0, Math.sin(t * 0.33)), 18);
+      if (glint > 0.05) {
+        c.fillStyle = `rgba(255,255,255,${0.9 * glint})`;
+        c.fillRect(EYE_X + r * 0.92, cy - r * 0.42, 0.6, 0.6);
+        Kit.glow(c, EYE_X + r * 0.92, cy - r * 0.42, 4, "rgba(220,240,255,0.8)", 0.5 * glint);
+      }
+      // thin inner ring
+      c.strokeStyle = "rgba(180,215,255,0.30)";
+      c.lineWidth = 0.06;
+      c.beginPath(); c.arc(EYE_X, cy, r * 1.02, 0, 6.3); c.stroke();
+      return cy;
+    }
+
+    function sea(c, t, eyeY) {
+      // horizon glow line
+      const g = c.createLinearGradient(0, HOR - 3, 0, HOR + 10);
+      g.addColorStop(0, "rgba(60,95,135,0)");
+      g.addColorStop(0.4, "rgba(80,120,165,0.22)");
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      c.fillStyle = g;
+      c.fillRect(0, HOR - 3, W, 14);
+      c.fillStyle = "rgba(150,195,235,0.30)";
+      c.fillRect(0, HOR, W, 0.18);
+
+      // sea body gradient
+      const sg = c.createLinearGradient(0, HOR, 0, H);
+      sg.addColorStop(0, "rgba(10,20,34,1)");
+      sg.addColorStop(1, "rgba(2,4,8,1)");
+      c.fillStyle = sg;
+      c.fillRect(0, HOR, W, H - HOR);
+
+      // wave lines: denser near horizon
+      for (let i = 0; i < 64; i++) {
+        const u = i / 63;
+        const y = HOR + 0.6 + Math.pow(u, 1.8) * (H - HOR - 1);
+        const a = Ascii.hash2(i, 1, 13);
+        const seg = 2 + 6 * a;
+        const speed = 1.4 + u * 4.5;
+        const off = (t * speed * (0.5 + a) + a * 40) % (W + 20);
+        for (let k = 0; k < 16; k++) {
+          const x = ((k * 20 + off) % (W + 20)) - 10 + Math.sin(t * 0.9 + i + k) * 0.6;
+          const len = seg * (0.5 + Ascii.hash2(i, k, 14) * 1.4) * (0.5 + u);
+          const b = (0.10 + 0.42 * u) * (0.35 + 0.65 * Ascii.hash2(i, k, 15));
+          c.fillStyle = `rgba(120,165,215,${b.toFixed(3)})`;
+          c.fillRect(x, y, len, 0.2 + u * 0.22);
+        }
+      }
+
+      // moon path on the water: vertical shimmer below the eclipse
+      for (let i = 0; i < 150; i++) {
+        const u = Ascii.hash2(i, 1, 17);
+        const y = HOR + 0.5 + Math.pow(u, 1.6) * (H - HOR);
+        const spread = 2 + u * 15;
+        const x = EYE_X + (Ascii.hash2(i, 2, 17) - 0.5) * spread * 2 + Math.sin(t * 1.8 + i) * (0.5 + u * 2.2);
+        const b = (0.5 - u * 0.34) * (0.35 + 0.5 * Ascii.hash2(i, 3, 17)) * (0.6 + 0.4 * Math.sin(t * 2.4 + i * 1.7));
+        c.fillStyle = `rgba(190,220,255,${Math.max(0, b).toFixed(3)})`;
+        c.fillRect(x, y, 0.16 + Ascii.hash2(i, 4, 17) * 0.9, 0.12);
+      }
+
+      // lone figure wading, seen from behind, slowly walking into the water
+      const wade = S(12, 62, t);
+      const fy = HOR + 12.5 + wade * 6;
+      const fx = EYE_X + 46;
+      const sway = Math.sin(t * 0.9) * 0.7;
+      // reflection
+      c.fillStyle = "rgba(2,4,8,0.82)";
+      c.beginPath(); c.ellipse(fx, fy + 4.2, 3.2, 1.0, 0, 0, 6.3); c.fill();
+      // legs in water
+      c.strokeStyle = "#010204";
+      c.lineWidth = 0.9;
+      c.beginPath(); c.moveTo(fx - 0.7, fy - 2.6); c.lineTo(fx - 0.9, fy + 2.6); c.stroke();
+      c.beginPath(); c.moveTo(fx + 0.6, fy - 2.6); c.lineTo(fx + 0.9, fy + 2.2); c.stroke();
+      // body
+      c.fillStyle = "#010204";
+      c.beginPath();
+      c.moveTo(fx - 1.8, fy - 2.4);
+      c.lineTo(fx - 1.5, fy - 6.6);
+      c.quadraticCurveTo(fx - 1.2, fy - 8.0, fx, fy - 8.2);
+      c.quadraticCurveTo(fx + 1.2, fy - 8.0, fx + 1.5, fy - 6.6);
+      c.lineTo(fx + 1.8, fy - 2.4);
+      c.closePath(); c.fill();
+      // head
+      c.beginPath(); c.ellipse(fx + sway * 0.3, fy - 9.1, 1.05, 1.25, 0, 0, 6.3); c.fill();
+      // rim light from the eclipse
+      c.strokeStyle = "rgba(190,220,255,0.55)";
+      c.lineWidth = 0.10;
+      c.beginPath();
+      c.ellipse(fx + sway * 0.3, fy - 9.1, 1.05, 1.25, 0, Math.PI * 1.05, Math.PI * 1.95);
+      c.stroke();
+      c.beginPath();
+      c.moveTo(fx - 1.3, fy - 7.9);
+      c.quadraticCurveTo(fx - 1.6, fy - 5.2, fx - 1.7, fy - 2.6);
+      c.stroke();
+      // ripple rings around legs
+      for (let i = 0; i < 3; i++) {
+        const ph = (t * 1.4 + i / 3) % 1;
+        c.strokeStyle = `rgba(150,190,235,${0.30 * (1 - ph)})`;
+        c.lineWidth = 0.10;
+        c.beginPath(); c.ellipse(fx, fy + 2.8, 1.4 + ph * 6, 0.28 + ph * 1.1, 0, 0, 6.3); c.stroke();
+      }
+
+      // arms swinging with the walk
+      c.strokeStyle = "#010204";
+      c.lineWidth = 0.55;
+      const sw = Math.sin(t * 1.8);
+      c.beginPath(); c.moveTo(fx - 1.4, fy - 6.8); c.lineTo(fx - 2.2 - sw * 0.5, fy - 4.2); c.stroke();
+      c.beginPath(); c.moveTo(fx + 1.4, fy - 6.8); c.lineTo(fx + 2.2 + sw * 0.5, fy - 4.4); c.stroke();
+
+      // slow fog bank on the horizon
+      for (let i = 0; i < 26; i++) {
+        const x = (Ascii.hash2(i, 1, 18) * W + t * (1.0 + 1.2 * Ascii.hash2(i, 2, 18))) % W;
+        const y = HOR - 1.2 + Ascii.hash2(i, 3, 18) * 4;
+        c.fillStyle = `rgba(80,115,155,${0.05 + 0.08 * Ascii.hash2(i, 4, 18)})`;
+        c.fillRect(x, y, 10 + 22 * Ascii.hash2(i, 5, 18), 1.2);
+      }
+    }
+
+    function draw(c, t) {
+      c.fillStyle = "#000"; c.fillRect(0, 0, W, H);
+
+      // sky wash
+      const sky = c.createLinearGradient(0, 0, 0, HOR);
+      sky.addColorStop(0, "rgba(2,5,12,1)");
+      sky.addColorStop(0.7, "rgba(5,12,24,1)");
+      sky.addColorStop(1, "rgba(16,30,48,1)");
+      c.fillStyle = sky;
+      c.fillRect(0, 0, W, HOR);
+
+      stars(c, t);
+      const eyeY = eclipse(c, t);
+      sea(c, t, eyeY);
+
+      // faint mist above the water
+      const mist = c.createLinearGradient(0, HOR - 6, 0, HOR + 16);
+      mist.addColorStop(0, "rgba(90,130,175,0)");
+      mist.addColorStop(0.5, `rgba(90,130,175,${0.05 + 0.02 * Math.sin(t * 0.4)})`);
+      mist.addColorStop(1, "rgba(90,130,175,0)");
+      c.fillStyle = mist;
+      c.fillRect(0, HOR - 6, W, 22);
+
+      Scene.chapterCard(c, t, W, H, "VII", "O LADO DE FORA", { in: 1.0, out: 5.4, y: 34, scale: 2 });
+    }
+
+    const style = (t) => ({
+      ramp: "fine",
+      palette: ["#02040a", "#3d6f9e", "#e8f3ff"],
+      seed: 13,
+      jitter: 0.10,
+      bloom: 0.5,
+      churn: 0.10,
+      glitch: t > 64 ? 0.25 * S(64, 68, t) : 0,
+      floor: 0.028,
+      gamma: 0.94,
+      fade: S(66, 69.6, t) * 0.9,
+    });
+
+    Scene.mount({ id: "outside", duration: 70, draw: draw, style: style });
+  </script>
+</template>

@@ -1,0 +1,353 @@
+<template>
+<!-- rev v3 -->
+  <style>
+    #root {
+      position: absolute; inset: 0; background: #000; overflow: hidden;
+      font-family: "IBM Plex Mono", monospace;
+      --ink: #f7ffd9; --dim: #93ab4f;
+    }
+    canvas { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+    .fx { position: absolute; inset: 0; pointer-events: none; }
+    #scan { background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 2px, rgba(0,0,0,.26) 2px 3px); mix-blend-mode: multiply; z-index: 5; }
+    #vig { background: radial-gradient(120% 92% at 50% 46%, rgba(0,0,0,0) 30%, rgba(0,0,0,.84) 100%); z-index: 6; }
+    #scrim { background: linear-gradient(to top, rgba(0,0,0,.9) 0, rgba(0,0,0,.42) 135px, rgba(0,0,0,0) 300px); z-index: 7; }
+    .narr {
+      position: absolute; left: 122px; bottom: 116px; width: 1330px;
+      color: var(--ink); font-size: 31px; line-height: 1.52; letter-spacing: .005em;
+      text-shadow: 0 2px 10px rgba(0,0,0,.95), 0 0 30px rgba(220,255,120,.22);
+      z-index: 10;
+    }
+    .narr .t { display: block; min-height: 1.15em; }
+    .narr .t::before { content: "> "; color: var(--dim); }
+    .stamp {
+      position: absolute; right: 92px; top: 70px; color: #71902f; font-size: 16px;
+      letter-spacing: .26em; text-align: right; line-height: 1.9; z-index: 10;
+    }
+    .kpi {
+      position: absolute; left: 96px; top: 70px; color: #c3d98b; font-size: 15px;
+      letter-spacing: .18em; z-index: 10; opacity: .8;
+    }
+  </style>
+
+  <div id="root" data-composition-id="acid" data-width="1920" data-height="1080">
+    <canvas id="c" width="1920" height="1080" class="clip" data-start="0" data-duration="120" data-track-index="0"></canvas>
+    <div id="scan" class="fx"></div>
+    <div id="vig" class="fx"></div>
+    <div id="scrim" class="fx"></div>
+
+    <div id="r-kpi" class="kpi clip" data-start="1" data-duration="118">BPM 140 · LUZ: ÁCIDA · PÚBLICO: TODOS</div>
+    <div id="r-stamp" class="stamp clip" data-start="1" data-duration="118">ARQUIVO 06<br />COMUNISMO ÁCIDO</div>
+
+    <div class="narr clip" id="r-n1" data-start="8" data-duration="10">
+      <span class="t">Fisher passou os últimos anos atrás de outra saída.</span>
+    </div>
+    <div class="narr clip" id="r-n2" data-start="21" data-duration="10">
+      <span class="t">Chamou de comunismo ácido.</span>
+    </div>
+    <div class="narr clip" id="r-n3" data-start="34" data-duration="10">
+      <span class="t">Não o comunismo de Estado, de concreto e fila.</span>
+    </div>
+    <div class="narr clip" id="r-n4" data-start="46" data-duration="10">
+      <span class="t">O comunismo dos corpos que dançam juntos.</span>
+    </div>
+    <div class="narr clip" id="r-n5" data-start="58" data-duration="11">
+      <span class="t">Das pistas de dança como zonas temporárias onde outro mundo é possível.</span>
+    </div>
+    <div class="narr clip" id="r-n6" data-start="71" data-duration="10">
+      <span class="t">O ácido dissolve o eu. O que sobra é o coletivo.</span>
+    </div>
+    <div class="narr clip" id="r-n7" data-start="83" data-duration="10">
+      <span class="t">Fisher queria devolver ao futuro a sua dimensão de prazer.</span>
+    </div>
+    <div class="narr clip" id="r-n8" data-start="95" data-duration="10">
+      <span class="t">Não basta sobreviver ao capitalismo. É preciso desejar outra coisa.</span>
+    </div>
+    <div class="narr clip" id="r-n9" data-start="105" data-duration="6">
+      <span class="t">A festa é uma tecnologia.</span>
+    </div>
+    <div class="narr clip" id="r-n10" data-start="112" data-duration="7">
+      <span class="t">E o amanhã é algo que se dança.</span>
+    </div>
+  </div>
+
+  <script src="assets/ascii.js"></script>
+  <script src="assets/kit.js"></script>
+  <script src="assets/scene.js"></script>
+  <script>
+    const W = 320, H = 90;
+    const S = (a, b, x) => Ascii.clamp((x - a) / (b - a), 0, 1);
+    const BPM = 140;
+    const CX = W / 2;
+
+    // deterministic head positions per row
+    function makeRow(n, y, r, seed, wide) {
+      const a = [];
+      for (let i = 0; i < n; i++) {
+        const x = (i + 0.5) * (W / n) + (Ascii.hash2(i, 1, seed) - 0.5) * (W / n) * 0.5;
+        a.push({
+          x, y: y + (Ascii.hash2(i, 2, seed) - 0.5) * 4,
+          r: r * (0.85 + 0.3 * Ascii.hash2(i, 3, seed)),
+          hand: Ascii.hash2(i, 4, seed) > 0.42,
+          side: Ascii.hash2(i, 5, seed) > 0.5 ? 1 : -1,
+          ph: Ascii.hash2(i, 6, seed) * 6.28,
+          seed: seed + i,
+        });
+      }
+      return a;
+    }
+
+    const ROWS = [
+      { heads: makeRow(14, 64, 2.8, 11, 0), alpha: 1 },
+      { heads: makeRow(10, 74, 4.2, 23, 0), alpha: 1 },
+      { heads: makeRow(7, 90, 6.0, 37, 0), alpha: 1 },
+    ];
+
+    function sun(c, t, beatE) {
+      const cx = CX, cy = 52;
+      const r = 23 + 1.0 * beatE;
+      // halo
+      Kit.glow(c, cx, cy, r * 1.65, "rgba(255,170,40,0.28)", 0.40);
+      Kit.glow(c, cx, cy, r * 1.15, "rgba(255,225,80,0.45)", 0.50);
+      // rays
+      c.save();
+      c.translate(cx, cy);
+      c.rotate(t * 0.05);
+      for (let i = 0; i < 14; i++) {
+        const a = i * Math.PI * 2 / 14;
+        const r1 = r * 1.14, r2 = r * (1.34 + 0.16 * Math.sin(t * 1.3 + i));
+        c.strokeStyle = `rgba(255,210,60,${0.14 + 0.08 * beatE})`;
+        c.lineWidth = 0.45;
+        c.beginPath();
+        c.moveTo(Math.cos(a) * r1, Math.sin(a) * r1);
+        c.lineTo(Math.cos(a) * r2, Math.sin(a) * r2);
+        c.stroke();
+      }
+      c.restore();
+      // disc
+      const grad = c.createLinearGradient(0, cy - r, 0, cy + r);
+      grad.addColorStop(0, "rgba(255,242,120,1)");
+      grad.addColorStop(0.6, "rgba(255,205,30,1)");
+      grad.addColorStop(1, "rgba(255,148,8,1)");
+      c.fillStyle = grad;
+      c.beginPath(); c.arc(cx, cy, r, 0, 6.3); c.fill();
+      // smiley face
+      c.fillStyle = "#150900";
+      c.beginPath(); c.ellipse(cx - 8.6, cy - 5.2, 2.7, 4.6, 0, 0, 6.3); c.fill();
+      c.beginPath(); c.ellipse(cx + 8.6, cy - 5.2, 2.7, 4.6, 0, 0, 6.3); c.fill();
+      c.strokeStyle = "#150900";
+      c.lineWidth = 3.6;
+      c.beginPath();
+      c.arc(cx, cy + 0.5, 12.6, 0.22 * Math.PI, 0.78 * Math.PI);
+      c.stroke();
+      // sparkle pixels on the disc
+      c.fillStyle = "rgba(255,255,220,0.30)";
+      for (let i = 0; i < 16; i++) {
+        const a = Ascii.hash2(i, 3, 12) * 6.28, rr = Ascii.hash2(i, 4, 12) * r * 0.8;
+        c.fillRect(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.9, 0.3, 0.3);
+      }
+    }
+
+    function truss(c, t) {
+      c.fillStyle = "rgba(4,6,2,1)";
+      c.fillRect(0, 6, W, 5);
+      c.fillRect(0, 15, W, 1.6);
+      // truss diagonals
+      c.strokeStyle = "rgba(120,140,70,0.28)";
+      c.lineWidth = 0.14;
+      for (let i = 0; i < 32; i++) {
+        c.beginPath();
+        c.moveTo(i * 10, 6); c.lineTo(i * 10 + 10, 11);
+        c.moveTo(i * 10, 11); c.lineTo(i * 10 + 10, 6);
+        c.stroke();
+      }
+      c.fillStyle = "rgba(200,220,140,0.35)";
+      c.fillRect(0, 11, W, 0.2);
+    }
+
+    function laser(c, x0, y0, x1, y1, color, alpha) {
+      c.strokeStyle = color.replace("A", alpha.toFixed(2));
+      c.lineWidth = 0.22;
+      c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+      c.strokeStyle = color.replace("A", (alpha * 0.25).toFixed(2));
+      c.lineWidth = 1.4;
+      c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+      c.fillStyle = color.replace("A", alpha.toFixed(2));
+      c.fillRect(x0 - 0.5, y0 - 0.5, 1, 1);
+    }
+
+    function lasers(c, t, beatE) {
+      const a = 0.5 + 0.35 * beatE;
+      const sweep1 = Math.sin(t * 0.55) * 0.6;
+      const sweep2 = Math.sin(t * 0.43 + 2.1) * 0.7;
+      // from two rigs
+      laser(c, 54, 12, 54 + 210 * (0.15 + sweep1 * 0.2), H, "rgba(150,255,60,A)", 0.7 * a);
+      laser(c, 54, 12, 54 + 240 * (0.0 + sweep1 * 0.25), H, "rgba(80,255,40,A)", 0.45 * a);
+      laser(c, 266, 12, 266 - 220 * (0.15 - sweep2 * 0.2), H, "rgba(255,60,200,A)", 0.6 * a);
+      laser(c, 266, 12, 266 - 250 * (0.05 - sweep2 * 0.2), H, "rgba(255,40,160,A)", 0.4 * a);
+      // horizontal fan
+      const y = 12 + 2 * Math.sin(t * 0.7);
+      laser(c, 54, 12, 266, y + 30 * Math.abs(sweep1), "rgba(180,255,90,A)", 0.25 * a);
+    }
+
+    function head(c, h, t, alpha, rowIdx) {
+      const beat = (t * BPM / 60) % 1;
+      const bounce = Math.pow(1 - beat, 2);
+      const bob = bounce * (2.4 + rowIdx * 1.1);
+      const x = h.x + Math.sin(t * 1.6 + h.ph) * 0.8;
+      const y = h.y - bob;
+      const r = h.r;
+      c.save();
+      c.globalAlpha = alpha;
+      // body / shoulders
+      c.fillStyle = "#020401";
+      c.beginPath();
+      c.ellipse(x, y + r * 2.0, r * 2.0, r * 1.25, 0, 0, 6.3);
+      c.fill();
+      // raised arm
+      if (h.hand) {
+        const ang = h.side * (0.45 + 0.25 * Math.sin(t * 2.2 + h.ph));
+        const ax = x + h.side * r * 0.9, ay = y + r * 0.4;
+        const len = r * (2.6 + 0.5 * bounce);
+        const hx = ax + Math.sin(ang) * len * h.side;
+        const hy = ay - Math.cos(ang) * len;
+        c.strokeStyle = "#050803";
+        c.lineWidth = r * 0.42;
+        c.beginPath(); c.moveTo(ax, ay); c.lineTo(hx, hy); c.stroke();
+        c.beginPath(); c.ellipse(hx, hy - r * 0.42, r * 0.30, r * 0.42, ang, 0, 6.3); c.fill();
+        // rim on the arm
+        c.strokeStyle = "rgba(255,235,150,0.34)";
+        c.lineWidth = 0.14;
+        c.beginPath(); c.moveTo(ax + r * 0.2, ay); c.lineTo(hx + r * 0.18, hy); c.stroke();
+      }
+      // head
+      c.fillStyle = "#020401";
+      c.beginPath(); c.ellipse(x, y, r, r * 1.12, 0, 0, 6.3); c.fill();
+      // rim light (sun behind)
+      c.strokeStyle = "rgba(255,240,170,0.50)";
+      c.lineWidth = 0.18;
+      c.beginPath(); c.ellipse(x, y, r, r * 1.12, 0, Math.PI * 1.02, Math.PI * 1.98); c.stroke();
+      // a few raised phone lights
+      if (Ascii.hash2(Math.round(h.seed), 7, 3) > 0.86 && h.hand) {
+        c.fillStyle = "rgba(255,255,235,0.9)";
+        c.fillRect(x + r * 1.6, y - r * 3.0, 0.5, 0.5);
+        Kit.glow(c, x + r * 1.6, y - r * 3.0, 2.2, "rgba(255,255,220,0.5)", 0.5);
+      }
+      c.restore();
+    }
+
+    function crowd(c, t) {
+      // far to near
+      for (let ri = 0; ri < ROWS.length; ri++) {
+        const row = ROWS[ri];
+        for (const h of row.heads) head(c, h, t, row.alpha, ri);
+      }
+    }
+
+    function confetti(c, t) {
+      for (let i = 0; i < 80; i++) {
+        const sp = 4 + 10 * Ascii.hash2(i, 1, 9);
+        const x = (Ascii.hash2(i, 2, 9) * W + Math.sin(t * 0.7 + i) * 6) % W;
+        const y = (Ascii.hash2(i, 3, 9) * H + t * sp) % H;
+        const col = ["255,220,80", "120,255,80", "255,80,200", "230,255,210"][i % 4];
+        c.fillStyle = `rgba(${col},${0.25 + 0.4 * Ascii.hash2(i, 4, 9)})`;
+        c.fillRect(x, y, 0.35, 0.5 + Ascii.hash2(i, 5, 9) * 0.5);
+      }
+    }
+
+    function draw(c, t) {
+      c.fillStyle = "#000"; c.fillRect(0, 0, W, H);
+
+      const beat = (t * BPM / 60) % 1;
+      const beatE = Math.pow(1 - beat, 3);
+
+      // sunrise
+      sun(c, t, beatE);
+
+      // warehouse window mullions across the sun
+      c.fillStyle = "rgba(2,4,1,1)";
+      c.fillRect(86, 20, 3.2, 62);
+      c.fillRect(234, 20, 3.2, 62);
+      c.fillRect(0, 20, W, 2.2);
+
+      // distant floor / haze
+      const fl = c.createLinearGradient(0, 62, 0, H);
+      fl.addColorStop(0, "rgba(40,30,6,0.0)");
+      fl.addColorStop(1, "rgba(90,60,10,0.18)");
+      c.fillStyle = fl;
+      c.fillRect(0, 62, W, H - 62);
+
+      // speaker stacks
+      c.fillStyle = "#030502";
+      c.fillRect(8, 26, 24, 64);
+      c.fillRect(288, 26, 24, 64);
+      c.strokeStyle = "rgba(190,210,130,0.30)";
+      c.lineWidth = 0.2;
+      c.strokeRect(8, 26, 24, 64);
+      c.strokeRect(288, 26, 24, 64);
+      for (let i = 0; i < 3; i++) {
+        c.beginPath(); c.arc(20, 38 + i * 18, 7, 0, 6.3); c.stroke();
+        c.beginPath(); c.arc(300, 38 + i * 18, 7, 0, 6.3); c.stroke();
+      }
+
+      truss(c, t);
+      // follow spot cones from the rig
+      c.save();
+      c.globalCompositeOperation = "lighter";
+      for (let i = 0; i < 2; i++) {
+        const ox = i ? 250 : 70;
+        const ang = (i ? -0.5 : 0.5) + 0.3 * Math.sin(t * 0.5 + i * 2);
+        const g = c.createLinearGradient(ox, 12, ox + Math.sin(ang) * 120, 90);
+        g.addColorStop(0, "rgba(255,250,210,0.30)");
+        g.addColorStop(1, "rgba(255,250,210,0)");
+        c.fillStyle = g;
+        c.beginPath();
+        c.moveTo(ox - 3, 12); c.lineTo(ox + 3, 12);
+        c.lineTo(ox + Math.sin(ang) * 120 + 26, 92);
+        c.lineTo(ox + Math.sin(ang) * 120 - 26, 92);
+        c.closePath(); c.fill();
+      }
+      c.restore();
+
+      crowd(c, t);
+      lasers(c, t, beatE);
+      confetti(c, t);
+
+      // strobe on the 4th beat of each bar
+      const bar = (t * BPM / 60) % 4;
+      const strobe = bar > 3.86 ? Math.pow((bar - 3.86) / 0.14, 2) : 0;
+      if (strobe > 0.02) {
+        c.fillStyle = `rgba(255,255,235,${0.28 * strobe})`;
+        c.fillRect(0, 0, W, H);
+      }
+      // smoke wash near the bottom
+      c.fillStyle = `rgba(60,50,10,${0.05 + 0.05 * beatE})`;
+      c.fillRect(0, 62, W, 28);
+
+      // faint rays through the room
+      c.save();
+      c.globalAlpha = 0.06 + 0.05 * beatE;
+      c.fillStyle = "rgba(255,230,120,1)";
+      c.beginPath();
+      c.moveTo(CX - 30, 30); c.lineTo(CX + 30, 30); c.lineTo(CX + 210, H); c.lineTo(CX - 210, H);
+      c.closePath(); c.fill();
+      c.restore();
+
+      Scene.chapterCard(c, t, W, H, "VI", "COMUNISMO ÁCIDO", { in: 1.0, out: 5.4, y: 30, scale: 1.6 });
+    }
+
+    const style = (t) => ({
+      ramp: "fine",
+      palette: ["#0a0d02", "#9fbf35", "#f6ffc9"],
+      seed: 21,
+      jitter: 0.11,
+      bloom: 0.55,
+      churn: 0.12,
+      colorMode: "color",
+      glitch: t > 112 ? 0.15 : 0,
+      floor: 0.035,
+      fade: S(116, 119.5, t) * 0.92,
+    });
+
+    Scene.mount({ id: "acid", duration: 120, draw: draw, style: style });
+  </script>
+</template>

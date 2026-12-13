@@ -1,0 +1,299 @@
+<template>
+<!-- rev v3 -->
+  <style>
+    #root {
+      position: absolute; inset: 0; background: #000; overflow: hidden;
+      font-family: "IBM Plex Mono", monospace;
+      --ink: #d8fff5; --dim: #4f9c8e;
+    }
+    canvas { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+    .fx { position: absolute; inset: 0; pointer-events: none; }
+    #scan { background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 2px, rgba(0,0,0,.32) 2px 3px); mix-blend-mode: multiply; z-index: 5; }
+    #vig { background: radial-gradient(130% 100% at 50% 48%, rgba(0,0,0,0) 36%, rgba(0,0,0,.80) 100%); z-index: 6; }
+    .narr {
+      position: absolute; left: 122px; bottom: 116px; width: 1330px;
+      color: var(--ink); font-size: 31px; line-height: 1.52; letter-spacing: .005em;
+      text-shadow: 0 2px 10px rgba(0,0,0,.95), 0 0 30px rgba(90,240,215,.18);
+      z-index: 10;
+    }
+    .narr .t { display: block; min-height: 1.15em; }
+    .narr .t::before { content: "> "; color: var(--dim); }
+    .stamp {
+      position: absolute; right: 92px; top: 70px; color: #4a8b80; font-size: 16px;
+      letter-spacing: .26em; text-align: right; line-height: 1.9; z-index: 10;
+    }
+    .lost {
+      position: absolute; left: 96px; top: 70px; color: #7fc8b9; font-size: 15px;
+      letter-spacing: .2em; z-index: 10; opacity: .7;
+    }
+    .rec2 {
+      position: absolute; right: 96px; bottom: 74px; color: #5f9c90; font-size: 14px;
+      letter-spacing: .2em; z-index: 10; opacity: .65;
+    }
+  </style>
+
+  <div id="root" data-composition-id="hauntology" data-width="1920" data-height="1080">
+    <canvas id="c" width="1920" height="1080" class="clip" data-start="0" data-duration="120" data-track-index="0"></canvas>
+    <div id="scan" class="fx"></div>
+    <div id="vig" class="fx"></div>
+
+    <div id="h-lost" class="lost clip" data-start="1" data-duration="118">FUTUROS PERDIDOS: 12.400.221</div>
+    <div id="h-stamp" class="stamp clip" data-start="1" data-duration="118">ARQUIVO 03<br />HAUNTOLOGY</div>
+    <div id="h-rec" class="rec2 clip" data-start="4" data-duration="112">PLAY ▸ 1994</div>
+
+    <div class="narr clip" id="h-n1" data-start="8" data-duration="10">
+      <span class="t">Se o futuro foi cancelado, o que sobrou?</span>
+    </div>
+    <div class="narr clip" id="h-n2" data-start="21" data-duration="12">
+      <span class="t">Fisher pegou um conceito de Derrida: hauntology.</span>
+      <span class="t">O presente é assombrado por futuros que nunca chegaram.</span>
+    </div>
+    <div class="narr clip" id="h-n3" data-start="36" data-duration="12">
+      <span class="t">A casa do século XXI está cheia de fantasmas do século XX.</span>
+      <span class="t">A Lua. Os carros voadores. A democracia social.</span>
+    </div>
+    <div class="narr clip" id="h-n4" data-start="51" data-duration="10">
+      <span class="t">A promessa de que a tecnologia nos libertaria do trabalho.</span>
+    </div>
+    <div class="narr clip" id="h-n5" data-start="65" data-duration="11">
+      <span class="t">Tudo isso continua aqui — como ruído, como sample, como eco.</span>
+    </div>
+    <div class="narr clip" id="h-n6" data-start="80" data-duration="12">
+      <span class="t">O jungle entendeu isso antes da filosofia.</span>
+      <span class="t">Ele estica o tempo, repete a batida, faz o passado soar como se ainda fosse possível.</span>
+    </div>
+    <div class="narr clip" id="h-n7" data-start="96" data-duration="12">
+      <span class="t">Cada break é o fantasma de uma festa que ninguém mais sabe onde é.</span>
+    </div>
+  </div>
+
+  <script src="assets/ascii.js"></script>
+  <script src="assets/kit.js"></script>
+  <script src="assets/scene.js"></script>
+  <script>
+    const W = 320, H = 90;
+    const S = (a, b, x) => Ascii.clamp((x - a) / (b - a), 0, 1);
+
+    const WIN = { x: 34, y: 10, w: 104, h: 50 };
+    const TV = { x: 190, y: 40, w: 82, h: 32 };
+
+    function rainInside(c, t, box) {
+      c.save();
+      c.beginPath(); c.rect(box.x, box.y, box.w, box.h); c.clip();
+      // city glow at the horizon
+      const hg = c.createLinearGradient(0, box.y + box.h - 18, 0, box.y + box.h);
+      hg.addColorStop(0, "rgba(0,0,0,0)");
+      hg.addColorStop(1, "rgba(70,180,165,0.20)");
+      c.fillStyle = hg;
+      c.fillRect(box.x, box.y + box.h - 18, box.w, 18);
+      // skyline
+      for (let i = 0; i < 18; i++) {
+        const bx = box.x + i * 6.2;
+        const bh = 3 + 9 * Ascii.hash2(i, 2, 19);
+        c.fillStyle = "rgba(2,8,7,1)";
+        c.fillRect(bx, box.y + box.h - bh, 5.2, bh);
+        c.fillStyle = `rgba(140,240,220,${0.35 + 0.3 * Ascii.hash2(i, 3, 19)})`;
+        c.fillRect(bx, box.y + box.h - bh, 5.2, 0.22);
+        for (let w = 0; w < 3; w++) {
+          if (Ascii.hash2(i, w, 29) < 0.55) continue;
+          c.fillStyle = "rgba(190,255,240,0.65)";
+          c.fillRect(bx + 1 + w * 1.5, box.y + box.h - bh + 1.4 + 1.6 * (w % 2), 0.5, 0.5);
+        }
+      }
+      // heavy rain
+      c.strokeStyle = "rgba(200,255,245,0.5)";
+      c.lineWidth = 0.13;
+      for (let i = 0; i < 110; i++) {
+        const sp = 26 + 34 * Ascii.hash2(i, 2, 8);
+        const x = box.x + ((Ascii.hash2(i, 5, 3) * box.w * 1.3 - t * 6) % box.w + box.w) % box.w;
+        const y = box.y + ((Ascii.hash2(i, 9, 4) * box.h + t * sp) % (box.h + 6)) - 3;
+        const len = 1.2 + 3.2 * Ascii.hash2(i, 11, 6);
+        c.beginPath(); c.moveTo(x, y); c.lineTo(x - 0.6 * len, y + len); c.stroke();
+      }
+      // moon
+      const mx = box.x + box.w * 0.72, my = box.y + box.h * 0.24;
+      Kit.glow(c, mx, my, 16, "rgba(160,245,225,0.30)", 0.7);
+      c.fillStyle = "rgba(230,255,248,0.75)";
+      c.beginPath(); c.arc(mx, my, 5.2, 0, 6.3); c.fill();
+      c.fillStyle = "rgba(0,0,0,0.75)";
+      c.beginPath(); c.arc(mx + 2.6, my - 0.9, 4.7, 0, 6.3); c.fill();
+      c.restore();
+    }
+
+    function ghost(c, t, i) {
+      const cyc = 26 + 9 * Ascii.hash2(i, 2, 5);
+      const ph = ((t + i * 13) % cyc) / cyc;
+      const a = Math.sin(ph * Math.PI);
+      const x = 40 + Ascii.hash2(i, 3, 5) * 240 + Math.sin(t * 0.22 + i) * 6;
+      const y = 58 + 16 * Ascii.hash2(i, 4, 5) - ph * 2;
+      const h = 24 + 12 * Ascii.hash2(i, 5, 5);
+      for (let k = 3; k >= 0; k--) {
+        c.save();
+        c.globalAlpha = a * (0.035 - k * 0.007);
+        Kit.figure(c, x + k * 0.8, y + k * 0.5, h, "#bffff0");
+        c.restore();
+      }
+      c.save();
+      c.globalAlpha = a * 0.16;
+      Kit.figure(c, x, y, h, "#d8fff5");
+      c.restore();
+      // faint scan bands inside ghost
+      c.save();
+      c.globalAlpha = a * 0.10;
+      c.fillStyle = "#eafff8";
+      for (let k = 0; k < 5; k++) {
+        c.fillRect(x - 6, y - h + (k + 0.4) * (h / 5), 12, 0.3);
+      }
+      c.restore();
+    }
+
+    function tvStatic(c, t) {
+      const scr = { x: TV.x + 5, y: TV.y + 5, w: TV.w - 10, h: TV.h - 12 };
+      // tight glow
+      Kit.glow(c, TV.x + TV.w / 2, TV.y + TV.h / 2, 30, "rgba(70,220,195,0.35)", 0.7);
+      // casing
+      c.fillStyle = "rgba(4,14,12,1)";
+      c.beginPath();
+      c.roundRect(TV.x, TV.y, TV.w, TV.h, 3);
+      c.fill();
+      c.strokeStyle = "rgba(170,250,235,0.55)";
+      c.lineWidth = 0.3;
+      c.stroke();
+      // screen
+      c.fillStyle = "rgba(8,34,30,1)";
+      c.fillRect(scr.x, scr.y, scr.w, scr.h);
+      c.save();
+      c.beginPath(); c.rect(scr.x, scr.y, scr.w, scr.h); c.clip();
+      const n = 420;
+      for (let i = 0; i < n; i++) {
+        const v = Ascii.hash2(i, Math.floor(t * 24) % 999, 61);
+        if (v < 0.25) continue;
+        c.fillStyle = `rgba(170,255,240,${0.25 + 0.65 * v})`;
+        c.fillRect(scr.x + Ascii.hash2(i, 3, 61) * scr.w, scr.y + Ascii.hash2(i, 4, 61) * scr.h, 1.0, 0.9);
+      }
+      // rolling band
+      const by = scr.y + ((t * 14) % (scr.h + 10)) - 5;
+      c.fillStyle = "rgba(220,255,248,0.30)";
+      c.fillRect(scr.x, by, scr.w, 1.2);
+      // vertical hold glitch
+      if (Math.sin(t * 0.7) > 0.93) {
+        c.fillStyle = "rgba(180,255,240,0.30)";
+        c.fillRect(scr.x, scr.y + scr.h * 0.45, scr.w, 2.6);
+      }
+      c.restore();
+      // scanlines on screen
+      c.fillStyle = "rgba(0,0,0,0.5)";
+      for (let y = scr.y; y < scr.y + scr.h; y += 1.6) c.fillRect(scr.x, y, scr.w, 0.5);
+      // knobs
+      c.fillStyle = "rgba(190,255,242,0.7)";
+      c.fillRect(TV.x + TV.w - 6, TV.y + 7, 1.4, 1.4);
+      c.fillRect(TV.x + TV.w - 6, TV.y + 12, 1.4, 1.4);
+      // legs
+      c.strokeStyle = "rgba(140,220,205,0.25)";
+      c.lineWidth = 0.3;
+      c.beginPath();
+      c.moveTo(TV.x + 12, TV.y + TV.h); c.lineTo(TV.x + 8, TV.y + TV.h + 8);
+      c.moveTo(TV.x + TV.w - 12, TV.y + TV.h); c.lineTo(TV.x + TV.w - 8, TV.y + TV.h + 8);
+      c.stroke();
+      // antenna
+      c.strokeStyle = "rgba(160,240,225,0.30)";
+      c.lineWidth = 0.14;
+      c.beginPath();
+      c.moveTo(TV.x + TV.w / 2, TV.y); c.lineTo(TV.x + TV.w / 2 - 10, TV.y - 10);
+      c.moveTo(TV.x + TV.w / 2, TV.y); c.lineTo(TV.x + TV.w / 2 + 8, TV.y - 12);
+      c.stroke();
+    }
+
+    function draw(c, t) {
+      c.fillStyle = "#000"; c.fillRect(0, 0, W, H);
+
+      // back wall
+      c.fillStyle = "rgba(1,3,3,1)";
+      c.fillRect(0, 30, W, 34);
+      // wall seams
+      c.fillStyle = "rgba(40,90,82,0.14)";
+      for (let i = 0; i < 6; i++) c.fillRect(0, 36 + i * 5, W, 0.07);
+      for (let i = 0; i < 9; i++) c.fillRect(24 + i * 34, 30, 0.09, 34);
+
+      // window frame
+      rainInside(c, t, WIN);
+      c.save();
+      c.strokeStyle = "rgba(190,255,242,0.62)";
+      c.lineWidth = 0.4;
+      c.strokeRect(WIN.x, WIN.y, WIN.w, WIN.h);
+      c.lineWidth = 0.18;
+      c.strokeRect(WIN.x + 2, WIN.y + 2, WIN.w - 4, WIN.h - 4);
+      c.beginPath();
+      c.moveTo(WIN.x + WIN.w / 2, WIN.y); c.lineTo(WIN.x + WIN.w / 2, WIN.y + WIN.h);
+      c.moveTo(WIN.x, WIN.y + WIN.h / 2); c.lineTo(WIN.x + WIN.w, WIN.y + WIN.h / 2);
+      c.stroke();
+      // sill
+      c.fillStyle = "rgba(150,235,220,0.28)";
+      c.fillRect(WIN.x - 2, WIN.y + WIN.h, WIN.w + 4, 0.5);
+      c.restore();
+
+      // floor
+      c.fillStyle = "rgba(1,3,3,1)";
+      c.fillRect(0, 64, W, H - 64);
+      c.fillStyle = "rgba(80,170,155,0.16)";
+      for (let i = 0; i < 10; i++) c.fillRect(0, 68 + i * 2.4, W, 0.07);
+
+      // sofa silhouette
+      c.fillStyle = "rgba(2,8,7,1)";
+      c.fillRect(24, 58, 92, 15);
+      c.fillRect(18, 54, 8, 20);
+      c.fillRect(112, 54, 8, 20);
+      c.strokeStyle = "rgba(120,200,188,0.25)";
+      c.lineWidth = 0.12;
+      c.strokeRect(24, 58, 92, 15);
+      // cushions
+      c.strokeStyle = "rgba(100,180,168,0.14)";
+      c.beginPath();
+      c.moveTo(58, 58); c.lineTo(58, 73);
+      c.moveTo(88, 58); c.lineTo(88, 73);
+      c.stroke();
+
+      // TV
+      tvStatic(c, t);
+
+      // side table + glass
+      c.fillStyle = "rgba(3,10,9,1)";
+      c.fillRect(160, 72, 26, 4);
+      c.fillRect(163, 76, 1.6, 12);
+      c.fillRect(181, 76, 1.6, 12);
+      c.strokeStyle = "rgba(150,230,215,0.25)";
+      c.lineWidth = 0.1;
+      c.strokeRect(160, 72, 26, 4);
+
+      // ghosts
+      for (let i = 0; i < 4; i++) ghost(c, t, i);
+
+      // VHS timecode burn-in on canvas (subtle)
+      if (Math.floor(t) % 2 === 0) {
+        Kit.stampText(c, "PLAY", 244, 12, 0.5, 0.5, "rgba(190,255,240,0.55)");
+      }
+
+      // flicker
+      if (Ascii.hash2(Math.floor(t * 12), 2, 9) > 0.94) {
+        c.fillStyle = "rgba(160,255,240,0.05)";
+        c.fillRect(0, 0, W, H);
+      }
+
+      Scene.chapterCard(c, t, W, H, "III", "HAUNTOLOGY", { in: 1.0, out: 5.4, y: 34, scale: 2 });
+    }
+
+    const style = (t) => ({
+      ramp: "fine",
+      palette: ["#03110f", "#57c9b6", "#eafff8"],
+      seed: 4,
+      jitter: 0.10,
+      bloom: 0.5,
+      churn: 0.18,
+      glitch: t > 112 ? 0.3 : 0,
+      floor: 0.033,
+      fade: S(114, 119.4, t) * 0.95,
+    });
+
+    Scene.mount({ id: "hauntology", duration: 120, draw: draw, style: style });
+  </script>
+</template>
